@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosInstance, type AxiosResponse } from 'axios';
 import { getToken } from '../utils/tokenManager';
 
-const baseUrl = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrender.com';
+const baseUrl = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrender.com/api/v1';
 
 export const api: AxiosInstance = axios.create({
   baseURL: baseUrl,
