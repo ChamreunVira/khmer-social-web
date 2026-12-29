@@ -16,6 +16,10 @@ class PostService extends BaseService<PostResponse , PostRequest , PostUpdate> {
     public getPostsByUserId(userId: number): Promise<ApiResponse<PostResponse[]>> {
         return api.get(`${this.endPoint}/user/${userId}`);
     }
+
+    public getPage(page: number, size: number): Promise<ApiResponse<PostResponse[]>> {
+        return api.get(`${this.endPoint}/page`, { params: { page, size } });
+    }
 }
 
 export const postService = new PostService("/posts");

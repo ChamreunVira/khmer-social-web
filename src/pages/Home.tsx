@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { friendService } from "../service/friendService";
+import { postService } from "../service/PostService";
 import { toast } from "react-toastify";
 import type { PostResponse } from "../types/post";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
@@ -20,7 +21,7 @@ import {
     Users,
     X,
 } from "lucide-react";
-import { getCachedFeed, invalidateFeed, removeCachedPost } from "../lib/postCache";
+import { invalidateFeed, removeCachedPost } from "../lib/postCache";
 
 type FeedTab = "all" | "friends" | "popular" | "media";
 
@@ -36,16 +37,23 @@ const PostSkeleton = () => (
     </div>
 );
 
+const FEED_PAGE_SIZE = 10;
+
 const Home = () => {
     const [posts, setPosts] = useState<PostResponse[]>([]);
     const [friends, setFriends] = useState<FriendResponse[]>([]);
     const [pending, setPending] = useState<FriendSenderResponse[]>([]);
     const [loading, setLoading] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(true);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [isFriendsOpen, setIsFriendsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<FeedTab>("all");
 
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const feedEndRef = useRef<HTMLDivElement>(null);
+    const pageRef = useRef(0);
+    const loadingMoreRef = useRef(false);
     const context = useContext(AppContextProvider);
     const userProfile = context?.userProfile ?? null;
     const isPostModelOpen = context?.isPostModelOpen ?? false;
@@ -66,15 +74,40 @@ const Home = () => {
         return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
 
-    const handleFetchPost = async (force = false) => {
+    const handleFetchPost = async () => {
         setLoading(true);
+        pageRef.current = 0;
+        setHasMore(true);
         try {
-            const nextPosts = await getCachedFeed(force);
+            const response = await postService.getPage(0, FEED_PAGE_SIZE);
+            if (!response.success) throw new Error(response.message || "Unable to load posts");
+            const nextPosts = response.data ?? [];
             setPosts(nextPosts);
+            pageRef.current = 1;
+            setHasMore(nextPosts.length === FEED_PAGE_SIZE);
         } catch (e: any) {
             toast.error(e?.response?.data?.message || e?.message || "Failed to load posts.");
         } finally {
             setLoading(false);
+        }
+    };
+
+    const loadMorePosts = async () => {
+        if (loadingMoreRef.current || loading || !hasMore) return;
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+        try {
+            const response = await postService.getPage(pageRef.current, FEED_PAGE_SIZE);
+            if (!response.success) throw new Error(response.message || "Unable to load more posts");
+            const nextPosts = response.data ?? [];
+            setPosts((current) => [...current, ...nextPosts.filter((post) => !current.some((item) => item.id === post.id))]);
+            pageRef.current += 1;
+            setHasMore(nextPosts.length === FEED_PAGE_SIZE);
+        } catch (e: any) {
+            toast.error(e?.response?.data?.message || e?.message || "Failed to load more posts.");
+        } finally {
+            loadingMoreRef.current = false;
+            setLoadingMore(false);
         }
     };
 
@@ -95,6 +128,16 @@ const Home = () => {
     useEffect(() => {
         handleFetchPost();
     }, []);
+
+    useEffect(() => {
+        const target = feedEndRef.current;
+        if (!target || !hasMore || loading || loadingMore) return;
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) void loadMorePosts();
+        }, { rootMargin: "500px 0px" });
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [hasMore, loading, loadingMore]);
 
     useEffect(() => {
         if (userProfile?.id) {
@@ -187,7 +230,7 @@ const Home = () => {
                             disabled={loading}
                             onClick={() => {
                                 invalidateFeed();
-                                handleFetchPost(true);
+                                handleFetchPost();
                             }}
                             className="shrink-0 px-3 py-3 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
                             title="Refresh feed"
@@ -328,6 +371,15 @@ const Home = () => {
                                 ) : null}
                             </div>
                         )}
+                        {posts.length > 0 && hasMore ? (
+                            <div ref={feedEndRef} className="py-5" aria-live="polite">
+                                {loadingMore ? (
+                                    <div className="px-4 sm:px-5"><PostSkeleton /></div>
+                                ) : (
+                                    <span className="sr-only">Scroll to load more posts</span>
+                                )}
+                            </div>
+                        ) : null}
                     </div>
                 </section>
 
@@ -379,7 +431,7 @@ const Home = () => {
                 <PostModelPost
                     onPostCreated={() => {
                         invalidateFeed();
-                        handleFetchPost(true);
+                        handleFetchPost();
                     }}
                 />
             )}
