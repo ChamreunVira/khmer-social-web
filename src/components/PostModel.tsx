@@ -1,11 +1,14 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { PostRequest } from "../types/post";
 import {
+    AlertCircle,
     Film,
+    Globe,
     ImagePlus,
     Loader2,
     Send,
     Trash2,
+    UploadCloud,
     X,
 } from "lucide-react";
 import { AppContextProvider } from "../context/AppContext";
@@ -36,11 +39,14 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
         title: "",
         content: "",
     });
+    const [titleTouched, setTitleTouched] = useState(false);
+    const [submitAttempted, setSubmitAttempted] = useState(false);
     const [files, setFiles] = useState<File[]>([]);
     const [showDropzone, setShowDropzone] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const modelRef = useRef<HTMLDivElement>(null!);
+    const titleInputRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const previews = useMemo(
@@ -77,7 +83,9 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
         }
         const accepted = newFiles.slice(0, remaining);
         if (newFiles.length > remaining) {
-            toast.info(`Only added ${remaining} file${remaining > 1 ? "s" : ""} (limit: ${MAX_FILES}).`);
+            toast.info(
+                `Only added ${remaining} file${remaining > 1 ? "s" : ""} (limit: ${MAX_FILES}).`
+            );
         }
         setFiles((current) => [...current, ...accepted]);
         setShowDropzone(false);
@@ -100,17 +108,25 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
 
     const clearAllFiles = () => setFiles([]);
 
-    const canSubmit = Boolean(
-        (data.title.trim() || data.content.trim() || files.length > 0) && !isLoading
-    );
+    const trimmedTitle = data.title.trim();
+    const isTitleMissing = trimmedTitle.length === 0;
+    const showTitleError = (titleTouched || submitAttempted) && isTitleMissing;
+    const canSubmit = !isTitleMissing && !isLoading;
 
     const handleSubmit = async (e?: React.FormEvent) => {
         e?.preventDefault();
-        if (!canSubmit) return;
+        setSubmitAttempted(true);
+
+        if (isTitleMissing) {
+            titleInputRef.current?.focus();
+            toast.error("Please enter a post title.");
+            return;
+        }
+        if (isLoading) return;
 
         setIsLoading(true);
         const form = new FormData();
-        form.append("title", data.title.trim());
+        form.append("title", trimmedTitle);
         form.append("content", data.content.trim());
         files.forEach((file) => form.append("files", file));
 
@@ -129,7 +145,7 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
     };
 
     const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && canSubmit) {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
             e.preventDefault();
             handleSubmit();
         }
@@ -153,18 +169,23 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                 className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[88vh]"
             >
                 {/* Header */}
-                <div className="px-5 py-3.5 flex justify-between items-center border-b border-slate-100 dark:border-slate-800 shrink-0">
-                    <h2
-                        id="create-post-title"
-                        className="text-base font-bold text-slate-900 dark:text-white"
-                    >
-                        Create Post
-                    </h2>
+                <div className="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-800 shrink-0">
+                    <div>
+                        <h2
+                            id="create-post-title"
+                            className="text-base font-bold text-slate-900 dark:text-white leading-tight"
+                        >
+                            Create Post
+                        </h2>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                            Share an update, photo, or video with your community
+                        </p>
+                    </div>
                     <button
                         type="button"
                         disabled={isLoading}
                         onClick={() => setIsPostModelOpen?.(false)}
-                        className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors disabled:opacity-50"
+                        className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors disabled:opacity-50"
                         aria-label="Close modal"
                     >
                         <X size={20} />
@@ -172,18 +193,18 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                 </div>
 
                 {/* Form */}
-                <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-                    <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
+                <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 overflow-hidden">
+                    <div className="p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
                         {/* Author Row */}
                         <div className="flex items-center gap-3">
                             {userProfile?.profile ? (
                                 <img
                                     src={userProfile.profile}
                                     alt={userProfile.username}
-                                    className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-100 dark:ring-indigo-900 shrink-0"
+                                    className="w-11 h-11 rounded-full object-cover ring-2 ring-indigo-100 dark:ring-indigo-900/70 shrink-0"
                                 />
                             ) : (
-                                <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-semibold text-sm shrink-0">
+                                <div className="w-11 h-11 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-semibold text-sm shrink-0">
                                     {userProfile?.username?.[0]?.toUpperCase() || "U"}
                                 </div>
                             )}
@@ -191,49 +212,80 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                 <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                                     {userProfile?.username || "You"}
                                 </p>
-                                {userProfile?.nickname && (
-                                    <p className="text-xs text-slate-400 truncate mt-0.5">
-                                        {userProfile.nickname}
-                                    </p>
-                                )}
+                                <div className="flex items-center gap-2 mt-1">
+                                    {userProfile?.nickname && (
+                                        <span className="text-xs text-slate-400 truncate">
+                                            {userProfile.nickname}
+                                        </span>
+                                    )}
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                                        <Globe size={10} />
+                                        Public
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Title */}
+                        {/* Title (Required) */}
                         <div>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label
+                                    htmlFor="post-title-input"
+                                    className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+                                >
+                                    Title <span className="text-rose-500">*</span>
+                                </label>
+                                <span
+                                    className={`text-[11px] tabular-nums ${
+                                        data.title.length > MAX_TITLE - 20
+                                            ? "text-amber-500 font-medium"
+                                            : "text-slate-400"
+                                    }`}
+                                >
+                                    {data.title.length}/{MAX_TITLE}
+                                </span>
+                            </div>
                             <input
+                                ref={titleInputRef}
+                                id="post-title-input"
                                 type="text"
                                 name="title"
                                 value={data.title}
                                 maxLength={MAX_TITLE}
                                 onChange={handleChange}
-                                placeholder="Title (optional)"
+                                onBlur={() => setTitleTouched(true)}
+                                placeholder="Give your post a clear title..."
+                                required
+                                aria-required="true"
+                                aria-invalid={showTitleError}
+                                aria-describedby={showTitleError ? "post-title-error" : undefined}
                                 autoFocus
-                                className="w-full px-3.5 py-2.5 text-base font-semibold placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/60 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 outline-none text-slate-900 dark:text-white transition-all"
+                                className={`w-full px-4 py-2.5 text-base font-semibold placeholder:text-slate-400 placeholder:font-normal border rounded-xl bg-slate-50/70 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 outline-none text-slate-900 dark:text-white transition-all focus:ring-4 ${
+                                    showTitleError
+                                        ? "border-rose-400 dark:border-rose-500 focus:border-rose-500 focus:ring-rose-500/10"
+                                        : "border-slate-200 dark:border-slate-700 focus:border-indigo-400 focus:ring-indigo-500/10"
+                                }`}
                             />
-                            {data.title.length > MAX_TITLE - 25 && (
-                                <p className="text-[11px] text-slate-400 text-right mt-1 tabular-nums">
-                                    {data.title.length}/{MAX_TITLE}
+                            {showTitleError && (
+                                <p
+                                    id="post-title-error"
+                                    className="flex items-center gap-1.5 text-xs font-medium text-rose-500 mt-1.5"
+                                >
+                                    <AlertCircle size={13} />
+                                    Title is required to publish your post.
                                 </p>
                             )}
                         </div>
 
                         {/* Content */}
                         <div>
-                            <textarea
-                                name="content"
-                                value={data.content}
-                                maxLength={MAX_CONTENT}
-                                onChange={handleChange}
-                                onKeyDown={handleEditorKeyDown}
-                                placeholder="Write your post... (Ctrl+Enter to publish)"
-                                rows={5}
-                                className="w-full p-3.5 resize-none text-sm leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/60 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all"
-                            />
-                            <div className="flex items-center justify-between mt-1 px-0.5">
-                                <span className="text-[11px] text-slate-400">
-                                    Press <kbd className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px]">Ctrl</kbd>+<kbd className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px]">Enter</kbd> to publish
-                                </span>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label
+                                    htmlFor="post-content-input"
+                                    className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+                                >
+                                    Content <span className="text-slate-400 font-normal normal-case">(optional)</span>
+                                </label>
                                 <span
                                     className={`text-[11px] tabular-nums ${
                                         data.content.length > MAX_CONTENT - 100
@@ -244,14 +296,39 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                     {data.content.length}/{MAX_CONTENT}
                                 </span>
                             </div>
+                            <textarea
+                                id="post-content-input"
+                                name="content"
+                                value={data.content}
+                                maxLength={MAX_CONTENT}
+                                onChange={handleChange}
+                                onKeyDown={handleEditorKeyDown}
+                                placeholder="What's on your mind? Write more details here..."
+                                rows={5}
+                                className="w-full px-4 py-3 resize-none text-sm leading-relaxed text-slate-800 dark:text-slate-100 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/70 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all"
+                            />
+                            <p className="text-[11px] text-slate-400 mt-1.5">
+                                Tip: Press{" "}
+                                <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
+                                    Ctrl
+                                </kbd>
+                                +
+                                <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-medium">
+                                    Enter
+                                </kbd>{" "}
+                                to publish
+                            </p>
                         </div>
 
                         {/* Attached Media Previews */}
                         {previews.length > 0 && (
-                            <div className="space-y-2">
+                            <div className="space-y-2.5 p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/70">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                        {files.length} / {MAX_FILES} media ({formatFileSize(totalSize)})
+                                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                        Attachments ({files.length}/{MAX_FILES}) ·{" "}
+                                        <span className="font-normal text-slate-400">
+                                            {formatFileSize(totalSize)}
+                                        </span>
                                     </span>
                                     <button
                                         type="button"
@@ -305,13 +382,13 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                             </div>
                         )}
 
-                        {/* Drag & Drop Zone (shown on toggle or when user wants drag-drop) */}
+                        {/* Drag & Drop Zone */}
                         {showDropzone && (
-                            <div className="relative border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-colors">
+                            <div className="relative border-2 border-dashed border-indigo-200 dark:border-indigo-900/60 rounded-xl bg-indigo-50/20 dark:bg-indigo-950/10 hover:border-indigo-400 transition-colors">
                                 <button
                                     type="button"
                                     onClick={() => setShowDropzone(false)}
-                                    className="absolute top-2 right-2 z-10 p-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700"
+                                    className="absolute top-2.5 right-2.5 z-10 p-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 shadow-sm"
                                     aria-label="Hide dropzone"
                                 >
                                     <X size={13} />
@@ -322,8 +399,8 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                     </div>
 
                     {/* Footer Toolbar */}
-                    <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
-                        <div className="flex items-center gap-1.5">
+                    <div className="px-6 py-4 bg-slate-50/90 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                        <div className="flex items-center gap-2">
                             <input
                                 ref={fileInputRef}
                                 type="file"
@@ -336,10 +413,15 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={files.length >= MAX_FILES}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 hover:text-indigo-600 transition-colors disabled:opacity-45"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-45"
                             >
                                 <ImagePlus size={15} className="text-emerald-500" />
-                                Add Media
+                                <span>Add Media</span>
+                                {files.length > 0 && (
+                                    <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-[10px] font-bold">
+                                        {files.length}
+                                    </span>
+                                )}
                             </button>
                             <button
                                 type="button"
@@ -350,27 +432,38 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                         : "text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/60"
                                 }`}
                             >
-                                Dropzone
+                                <UploadCloud size={15} />
+                                <span className="hidden sm:inline">Dropzone</span>
                             </button>
                         </div>
 
-                        <button
-                            type="submit"
-                            disabled={!canSubmit}
-                            className="btn px-5 py-2 text-sm gap-2 shrink-0"
-                        >
-                            {isLoading ? (
-                                <>
-                                    <Loader2 size={15} className="animate-spin" />
-                                    <span>Publishing...</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Publish</span>
-                                    <Send size={14} />
-                                </>
-                            )}
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setIsPostModelOpen?.(false)}
+                                disabled={isLoading}
+                                className="btn-secondary rounded-xl px-4 py-2 text-sm hidden sm:inline-flex"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={!canSubmit}
+                                className="btn rounded-xl px-5 py-2 text-sm font-semibold gap-2 shrink-0"
+                            >
+                                {isLoading ? (
+                                    <>
+                                        <Loader2 size={15} className="animate-spin" />
+                                        <span>Publishing...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span>Publish</span>
+                                        <Send size={14} />
+                                    </>
+                                )}
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>

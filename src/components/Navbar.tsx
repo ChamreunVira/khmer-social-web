@@ -6,12 +6,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { removeToken } from "../utils/tokenManager";
 import { atuhService } from "../service/authService";
+import BrandLogo from "./BrandLogo";
 
 interface NavbarProps {
     onOpenFriends?: () => void;
+    className?: string;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
+const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = "" }) => {
     const context = useContext(AppContextProvider);
     const userProfile = context?.userProfile ?? null;
     const isLoggedIn = context?.isLoggedIn ?? false;
@@ -60,19 +62,12 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
         : "/profile/edit";
 
     return (
-        <header className="sticky top-0 left-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+        <header className={`sticky top-0 left-0 z-40 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 ${className}`}>
             <nav className="flex app-container justify-between items-center gap-3 h-14">
-                {/* Brand */}
-                <Link to="/" className="flex items-center gap-2 shrink-0">
-                    <div className="w-7 h-7 rounded-md bg-indigo-600 flex items-center justify-center text-white font-bold text-xs tracking-tight">
-                        KH
-                    </div>
-                    <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white">
-                        KH <span className="text-slate-900 dark:text-white">SOCIAL</span>
-                    </span>
+                <Link to="/" className="shrink-0">
+                    <BrandLogo size="sm" />
                 </Link>
 
-                {/* Search */}
                 <div className="relative hidden md:block flex-1 max-w-md">
                     <Search
                         size={15}
@@ -83,31 +78,30 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery?.(e.target.value)}
-                        className="w-full h-9 pl-9 pr-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 dark:focus:border-indigo-500 transition-colors outline-none"
+                        className="w-full h-9 pl-9 pr-12 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-400 outline-none transition-colors"
                         placeholder="Search posts or creators..."
                     />
                     {searchQuery ? (
                         <button
                             type="button"
                             onClick={() => setSearchQuery?.("")}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 rounded-sm transition-colors"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
                             aria-label="Clear search"
                         >
                             <X size={14} />
                         </button>
                     ) : (
-                        <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-sm pointer-events-none">
+                        <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-sm pointer-events-none">
                             ⌘K
                         </kbd>
                     )}
                 </div>
 
-                {/* Right Controls */}
                 <div className="flex gap-1.5 items-center shrink-0">
                     <button
                         type="button"
                         onClick={toggleTheme}
-                        className="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 dark:text-slate-300 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                        className="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 dark:text-slate-300 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors"
                         title={theme === "dark" ? "Light mode" : "Dark mode"}
                         aria-label="Toggle color theme"
                     >
@@ -120,18 +114,18 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                                 <button
                                     type="button"
                                     onClick={onOpenFriends}
-                                    className="xl:hidden inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-50 dark:bg-slate-800 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-slate-300 transition-colors"
+                                    className="xl:hidden inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-50 dark:bg-slate-900 px-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
                                     aria-label="Open friends"
                                 >
                                     <Users size={14} />
-                                    <span className="hidden sm:inline">Friends</span>
+                                    <span className="hidden sm:inline">People</span>
                                 </button>
                             )}
                             <div className="relative" ref={dropDownRef}>
                                 <button
                                     type="button"
                                     onClick={() => setIsDropDownOpen(!isDropDownOpen)}
-                                    className="flex items-center gap-2 rounded-md px-1.5 py-1 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                                    className="flex items-center gap-1.5 rounded-md px-1 py-1 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors"
                                     aria-label="Account menu"
                                 >
                                     {userProfile.profile ? (
@@ -141,20 +135,10 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                                             className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700"
                                         />
                                     ) : (
-                                        <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center font-semibold text-xs">
+                                        <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center font-semibold text-xs">
                                             {userProfile.username?.[0]?.toUpperCase() || "U"}
                                         </div>
                                     )}
-                                    <div className="hidden sm:block text-left leading-tight">
-                                        <p className="text-xs font-semibold text-slate-900 dark:text-white max-w-[110px] truncate">
-                                            {userProfile.username}
-                                        </p>
-                                        {userProfile.nickname && (
-                                            <p className="text-[10px] text-slate-400 max-w-[110px] truncate">
-                                                {userProfile.nickname}
-                                            </p>
-                                        )}
-                                    </div>
                                     <ChevronDown size={13} className="hidden sm:block text-slate-400" />
                                 </button>
 
@@ -171,7 +155,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                                         <Link
                                             to={profileRoute}
                                             onClick={() => setIsDropDownOpen(false)}
-                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm"
                                         >
                                             <User size={14} className="text-slate-400" />
                                             Profile
@@ -179,7 +163,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                                         <Link
                                             to="/saved"
                                             onClick={() => setIsDropDownOpen(false)}
-                                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm"
                                         >
                                             <span className="flex items-center gap-2">
                                                 <Bookmark size={14} className="text-slate-400" />
@@ -194,15 +178,15 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends }) => {
                                         <Link
                                             to="/profile/edit"
                                             onClick={() => setIsDropDownOpen(false)}
-                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm"
                                         >
                                             <Pencil size={14} className="text-slate-400" />
-                                            Edit Profile
+                                            Settings
                                         </Link>
                                         <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                                         <button
                                             onClick={handleLogout}
-                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-sm transition-colors"
+                                            className="w-full flex items-center gap-2 px-2.5 py-2 text-sm text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-sm"
                                         >
                                             <LogOut size={14} />
                                             Sign out

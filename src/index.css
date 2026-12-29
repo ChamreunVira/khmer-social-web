@@ -9,7 +9,7 @@
     }
 
     body {
-        @apply font-sans bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200;
+        @apply font-sans bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200;
         min-height: 100vh;
     }
 
@@ -32,7 +32,7 @@
     }
 
     .app-container {
-        @apply w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8;
+        @apply w-full max-w-[1320px] mx-auto px-4 sm:px-6;
     }
 
     .profile {

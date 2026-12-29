@@ -29,6 +29,7 @@ import { useClickOutside } from "../hooks/useClickOutside";
 import EditPostModal from "./EditPostModal";
 
 interface PostCardProps extends PostResponse {
+    variant?: "card" | "stream";
     isFriend?: boolean;
     isPending?: boolean;
     currentUserId?: number;
@@ -38,6 +39,7 @@ interface PostCardProps extends PostResponse {
 
 const PostCard: React.FC<PostCardProps> = ({
     id,
+    variant = "card",
     profile,
     title,
     content,
@@ -188,7 +190,13 @@ const PostCard: React.FC<PostCardProps> = ({
 
     return (
         <>
-            <article className="card p-4 sm:p-5 space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+            <article
+                className={
+                    variant === "stream"
+                        ? "px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-900/40 transition-colors space-y-3"
+                        : "card p-4 sm:p-5 space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                }
+            >
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3">
                     <button
