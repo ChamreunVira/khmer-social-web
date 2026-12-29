@@ -1,0 +1,40 @@
+export interface StoryResponse {
+    id: number;
+    type: "image" | "text";
+    mediaUrl?: string;
+    caption?: string;
+    bgColor?: string;
+    createdAt: string;
+    expiresAt: string;
+    author: {
+        userId: number;
+        username: string;
+        nickname?: string;
+        profile?: string;
+    };
+}
+
+export interface StoryItem {
+    id: string;
+    numericId: number;
+    authorId: number;
+    authorName: string;
+    authorNickname?: string;
+    authorAvatar?: string;
+    type: "image" | "text";
+    mediaUrl?: string;
+    caption?: string;
+    bgColor?: string;
+    createdAt: number;
+    isOwn: boolean;
+}
+
+export interface StoryGroup {
+    authorId: number;
+    authorName: string;
+    authorNickname?: string;
+    authorAvatar?: string;
+    isOwn: boolean;
+    items: StoryItem[];
+    latestAt: number;
+}
