@@ -303,7 +303,7 @@ const Register: React.FC = () => {
                     <div>
                         <label
                             htmlFor="register-username"
-                            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                            className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                         >
                             ឈ្មោះអ្នកប្រើ (Username)
                         </label>
@@ -340,7 +340,7 @@ const Register: React.FC = () => {
                     <div>
                         <label
                             htmlFor="register-email"
-                            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                            className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                         >
                             អ៊ីម៉ែល (Email)
                         </label>
@@ -377,7 +377,7 @@ const Register: React.FC = () => {
                     <div>
                         <label
                             htmlFor="register-password"
-                            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                            className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                         >
                             ពាក្យសម្ងាត់ (Password)
                         </label>
@@ -438,7 +438,7 @@ const Register: React.FC = () => {
                     <div>
                         <label
                             htmlFor="register-confirmPassword"
-                            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                            className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
                         >
                             បញ្ជាក់ពាក្យសម្ងាត់ (Confirm Password)
                         </label>
