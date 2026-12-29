@@ -203,7 +203,7 @@ const ProfileDetail = () => {
                     </div>
 
                     <div className="px-5 sm:px-7 pb-5">
-                        <div className="flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 mb-4 gap-3">
+                        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 mb-4 gap-3">
                             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 ring-4 ring-white dark:ring-slate-900 shadow-md shrink-0">
                                 {user.profile ? (
                                     <img
