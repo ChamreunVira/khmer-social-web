@@ -5,7 +5,7 @@ const baseUrl = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrend
 
 export const api: AxiosInstance = axios.create({
   baseURL: baseUrl,
-  timeout: 15000,
+  timeout: 30000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
