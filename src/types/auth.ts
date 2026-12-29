@@ -18,6 +18,7 @@ export interface UserResponse extends Omit<UserRequest, "password"> {
     address?: string;
     role?: Array<string>;
     roles?: Array<string>;
+    verified?: boolean;
     createdAt?: string;
     updatedAt?: string;
 }

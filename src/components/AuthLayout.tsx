@@ -25,10 +25,10 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
     const [imgFailed, setImgFailed] = useState(false);
 
     return (
-        <section className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-100 via-indigo-50/50 to-violet-50/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30 p-4 sm:p-6 lg:p-10">
+        <section className="min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-100 via-indigo-50/50 to-violet-50/60 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950/30 p-4 sm:p-6 lg:p-10">
             <div className="w-full max-w-5xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-300/40 dark:shadow-black/40 border border-slate-200/80 dark:border-slate-800 overflow-hidden grid grid-cols-1 lg:grid-cols-2">
                 {/* Left Side: Illustration Image */}
-                <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-10 flex-col justify-between">
+                <aside className="hidden lg:flex relative overflow-hidden bg-linear-to-br from-indigo-600 via-indigo-700 to-violet-700 text-white p-10 flex-col justify-between">
                     {/* Ambient glow */}
                     <div
                         className="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-white/10 blur-3xl"

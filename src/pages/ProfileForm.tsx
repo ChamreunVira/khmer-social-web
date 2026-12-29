@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { userService } from "../service/userService";
 import { AppContextProvider } from "../context/AppContext";
 import Navbar from "../components/Navbar";
+import VerifiedBadge from "../components/VerifiedBadge";
 
 interface ProfileFormState {
     username: string;
@@ -38,6 +39,8 @@ const ProfileForm = () => {
     const [initialForm, setInitialForm] = useState<ProfileFormState>(emptyForm);
     const [loading, setLoading] = useState<boolean>(true);
     const [saving, setSaving] = useState<boolean>(false);
+    const [verified, setVerified] = useState<boolean>(false);
+    const [verifying, setVerifying] = useState<boolean>(false);
     const [errors, setErrors] = useState<Partial<Record<keyof ProfileFormState, string>>>({});
 
     useEffect(() => {
@@ -62,6 +65,7 @@ const ProfileForm = () => {
                     };
                     setForm(loaded);
                     setInitialForm(loaded);
+                    setVerified(Boolean(p.verified));
                 }
             } catch (err: any) {
                 console.error("Failed to load profile:", err.message);
@@ -114,6 +118,23 @@ const ProfileForm = () => {
 
         setErrors(next);
         return Object.keys(next).length === 0;
+    };
+
+    const handleToggleVerify = async () => {
+        try {
+            setVerifying(true);
+            const next = !verified;
+            const res = await userService.setVerified(next);
+            if (res.success) {
+                setVerified(Boolean(res.data?.verified));
+                await context?.refreshProfile();
+                toast.success(next ? "Your account is now verified!" : "Verification badge removed.");
+            }
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message || "Failed to update verification status");
+        } finally {
+            setVerifying(false);
+        }
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -380,6 +401,44 @@ const ProfileForm = () => {
                                         )}
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+
+                        {/* Section 3: Account Verification */}
+                        <div className="card p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-6 items-center">
+                            <div className="md:col-span-4 space-y-1">
+                                <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                    Verification
+                                    {verified && <VerifiedBadge size="sm" />}
+                                </h2>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                    Display a blue checkmark badge next to your name across posts, comments, and stories.
+                                </p>
+                            </div>
+
+                            <div className="md:col-span-8 flex items-center justify-between gap-4 flex-wrap">
+                                <div className="flex items-center gap-2.5 text-sm">
+                                    {verified ? (
+                                        <span className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-white">
+                                            <VerifiedBadge size="md" />
+                                            Verified account
+                                        </span>
+                                    ) : (
+                                        <span className="text-slate-500 dark:text-slate-400">
+                                            Not verified yet
+                                        </span>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    disabled={verifying}
+                                    onClick={handleToggleVerify}
+                                    className={verified ? "btn-secondary text-xs px-4 py-2" : "btn text-xs px-4 py-2 gap-1.5"}
+                                >
+                                    {verifying && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                                    {verified ? "Remove badge" : "Verify account"}
+                                </button>
                             </div>
                         </div>
 

@@ -6,6 +6,7 @@ export interface FriendResponse {
     nickname?: string;
     email?: string;
     profile?: string;
+    verified?: boolean;
 }
 
 export interface FriendSenderResponse {

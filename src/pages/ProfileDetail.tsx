@@ -25,6 +25,7 @@ import { AppContextProvider } from "../context/AppContext";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
 import PostMediaGallery from "../components/PostMediaGallery";
+import VerifiedBadge from "../components/VerifiedBadge";
 import { removeCachedPost } from "../lib/postCache";
 
 type ProfileTab = "posts" | "media";
@@ -254,8 +255,9 @@ const ProfileDetail = () => {
                         </div>
 
                         <div className="space-y-1">
-                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight">
-                                {user.username}
+                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight flex items-center gap-1.5">
+                                <span>{user.username}</span>
+                                {user.verified && <VerifiedBadge size="md" />}
                             </h1>
                             {user.nickname && (
                                 <p className="text-sm text-slate-500 dark:text-slate-400">

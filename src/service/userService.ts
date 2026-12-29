@@ -23,6 +23,12 @@ class UserService {
   ): Promise<ApiResponse<ProfileResponse>> {
     return api.put(`${this.endpoint}/profile`, data);
   }
+
+  public async setVerified(
+    verified: boolean,
+  ): Promise<ApiResponse<ProfileResponse>> {
+    return api.post(`${this.endpoint}/verify?verified=${verified}`);
+  }
 }
 
 export const userService = new UserService();

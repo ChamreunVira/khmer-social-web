@@ -27,6 +27,7 @@ import { invalidateComments, updateCachedPost } from "../lib/postCache";
 import { AppContextProvider } from "../context/AppContext";
 import { useClickOutside } from "../hooks/useClickOutside";
 import EditPostModal from "./EditPostModal";
+import VerifiedBadge from "./VerifiedBadge";
 
 interface PostCardProps extends PostResponse {
     variant?: "card" | "stream";
@@ -216,8 +217,9 @@ const PostCard: React.FC<PostCardProps> = ({
                             )}
                         </div>
                         <div className="leading-tight min-w-0">
-                            <h4 className="text-slate-900 dark:text-white font-semibold text-sm group-hover:underline truncate">
-                                {author?.username}
+                            <h4 className="text-slate-900 dark:text-white font-semibold text-sm group-hover:underline truncate flex items-center gap-1">
+                                <span className="truncate">{author?.username}</span>
+                                {author?.verified && <VerifiedBadge size="sm" />}
                             </h4>
                             <p className="text-slate-400 text-xs mt-0.5 truncate">
                                 {author?.nickname ? `${author.nickname} · ` : ""}

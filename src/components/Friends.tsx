@@ -4,6 +4,7 @@ import { friendService } from "../service/friendService";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 import { AppContextProvider } from "../context/AppContext";
 import { UserPlus, UserCheck, Trash2, Users, Check } from "lucide-react";
+import VerifiedBadge from "./VerifiedBadge";
 
 interface FriendsProps {
     onSelectUser?: (userId: number) => void;
@@ -186,9 +187,10 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                                 <div className="flex-1 min-w-0">
                                     <p
                                         onClick={() => onSelectUser?.(req.sender.userId)}
-                                        className="text-xs font-semibold text-slate-900 dark:text-white truncate cursor-pointer hover:underline"
+                                        className="text-xs font-semibold text-slate-900 dark:text-white truncate cursor-pointer hover:underline flex items-center gap-1"
                                     >
-                                        {req.sender.username}
+                                        <span className="truncate">{req.sender.username}</span>
+                                        {req.sender.verified && <VerifiedBadge size="xs" />}
                                     </p>
                                     <div className="flex gap-1.5 mt-1">
                                         <button
@@ -259,8 +261,9 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                                             )}
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate hover:underline">
-                                                {user.username}
+                                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate hover:underline flex items-center gap-1">
+                                                <span className="truncate">{user.username}</span>
+                                                {user.verified && <VerifiedBadge size="xs" />}
                                             </p>
                                             <p className="text-[11px] text-slate-400 truncate">
                                                 {user.nickname || user.email}
@@ -332,8 +335,9 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:underline">
-                                            {friend.username}
+                                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:underline flex items-center gap-1">
+                                            <span className="truncate">{friend.username}</span>
+                                            {friend.verified && <VerifiedBadge size="xs" />}
                                         </p>
                                         {friend.nickname && (
                                             <p className="text-[11px] text-slate-400 truncate">{friend.nickname}</p>

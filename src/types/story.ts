@@ -11,6 +11,7 @@ export interface StoryResponse {
         username: string;
         nickname?: string;
         profile?: string;
+        verified?: boolean;
     };
 }
 
@@ -21,6 +22,7 @@ export interface StoryItem {
     authorName: string;
     authorNickname?: string;
     authorAvatar?: string;
+    authorVerified?: boolean;
     type: "image" | "text";
     mediaUrl?: string;
     caption?: string;
@@ -34,6 +36,7 @@ export interface StoryGroup {
     authorName: string;
     authorNickname?: string;
     authorAvatar?: string;
+    authorVerified?: boolean;
     isOwn: boolean;
     items: StoryItem[];
     latestAt: number;

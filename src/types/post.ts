@@ -12,7 +12,8 @@ export interface PostResponse {
         userId: number,
         username: string,
         nickname?: string,
-        profile: string
+        profile: string,
+        verified?: boolean
     },
     comments?: CommentResponse[],
     like: number,

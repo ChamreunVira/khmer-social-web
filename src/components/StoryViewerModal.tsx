@@ -8,6 +8,7 @@ import {
     X,
 } from "lucide-react";
 import type { StoryGroup } from "../types/story";
+import VerifiedBadge from "./VerifiedBadge";
 
 interface StoryViewerModalProps {
     groups: StoryGroup[];
@@ -192,8 +193,9 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                             )}
                         </div>
                         <div className="leading-tight min-w-0">
-                            <p className="text-white text-sm font-semibold truncate">
-                                {group.authorName}
+                            <p className="text-white text-sm font-semibold truncate flex items-center gap-1">
+                                <span className="truncate">{group.authorName}</span>
+                                {group.authorVerified && <VerifiedBadge size="xs" />}
                             </p>
                             <p className="text-white/75 text-[11px]">
                                 {formatTimeAgo(item.createdAt)}

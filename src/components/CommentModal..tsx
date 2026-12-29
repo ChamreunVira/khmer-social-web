@@ -8,6 +8,7 @@ import { getCachedComments, invalidateComments } from "../lib/postCache";
 import PostMediaGallery from "./PostMediaGallery";
 import { toast } from "react-toastify";
 import { AppContextProvider } from "../context/AppContext";
+import VerifiedBadge from "./VerifiedBadge";
 
 interface PopupPostProps {
     post: PostResponse;
@@ -144,8 +145,9 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                                 )}
                             </div>
                             <div>
-                                <h3 className="font-semibold text-slate-900 dark:text-white leading-tight text-sm">
-                                    {author?.username}
+                                <h3 className="font-semibold text-slate-900 dark:text-white leading-tight text-sm flex items-center gap-1">
+                                    <span>{author?.username}</span>
+                                    {author?.verified && <VerifiedBadge size="xs" />}
                                 </h3>
                                 <p className="text-xs text-slate-400 mt-0.5">{updatedAt || createdAt}</p>
                             </div>
@@ -196,8 +198,9 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                                                 <div className="flex-1 min-w-0">
                                                     <div className="bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 rounded-2xl rounded-tl-sm border border-slate-100 dark:border-slate-700/60">
                                                         <div className="flex items-center justify-between gap-2">
-                                                            <span className="font-semibold text-xs text-slate-900 dark:text-white">
+                                                            <span className="font-semibold text-xs text-slate-900 dark:text-white inline-flex items-center gap-1">
                                                                 {comment.username}
+                                                                {comment.verified && <VerifiedBadge size="xs" />}
                                                             </span>
                                                             {isOwner && !isEditing && (
                                                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

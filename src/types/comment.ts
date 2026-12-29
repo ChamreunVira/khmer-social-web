@@ -11,4 +11,5 @@ export interface CommentResponse {
     userId: number;
     username: string;
     nickname?: string;
+    verified?: boolean;
 }

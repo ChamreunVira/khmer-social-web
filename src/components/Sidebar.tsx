@@ -13,6 +13,7 @@ import { type ReactElement, useContext } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AppContextProvider } from "../context/AppContext";
 import BrandLogo from "./BrandLogo";
+import VerifiedBadge from "./VerifiedBadge";
 import { removeToken } from "../utils/tokenManager";
 import { atuhService } from "../service/authService";
 
@@ -163,8 +164,9 @@ const Sidebar: React.FC = () => {
                             </div>
                         )}
                         <div className="min-w-0 leading-tight">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:underline">
-                                {userProfile.username}
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:underline flex items-center gap-1">
+                                <span className="truncate">{userProfile.username}</span>
+                                {userProfile.verified && <VerifiedBadge size="xs" />}
                             </p>
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                 {userProfile.nickname || userProfile.email}

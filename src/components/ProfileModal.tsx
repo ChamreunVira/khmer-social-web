@@ -21,6 +21,7 @@ import { AppContextProvider } from "../context/AppContext";
 import { friendService } from "../service/friendService";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import VerifiedBadge from "./VerifiedBadge";
 
 interface UserProfileModalProps {
     userId: number;
@@ -157,8 +158,9 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                             </div>
 
                             <div className="min-w-0 flex-1">
-                                <h2 className="text-lg font-bold text-slate-900 dark:text-white truncate">
-                                    {user?.username || (loading ? "Loading..." : "User")}
+                                <h2 className="text-lg font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                                    <span className="truncate">{user?.username || (loading ? "Loading..." : "User")}</span>
+                                    {user?.verified && <VerifiedBadge size="md" />}
                                 </h2>
                                 {user?.nickname && (
                                     <p className="text-sm text-slate-500 dark:text-slate-400 truncate">
