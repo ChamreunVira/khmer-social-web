@@ -1,7 +1,7 @@
 import { Bookmark, ChevronDown, LogOut, Moon, Pencil, Search, Sun, User, Users, X } from "lucide-react";
 import type React from "react";
 import { useContext, useEffect, useRef, useState } from "react";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { Link, useNavigate } from "react-router-dom";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { removeToken } from "../utils/tokenManager";

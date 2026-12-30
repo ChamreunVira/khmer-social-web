@@ -15,25 +15,28 @@ import {
 } from "lucide-react";
 import type React from "react";
 import type { PostResponse } from "../types/post";
-import { useContext, useRef, useState } from "react";
+import type { UserResponse } from "../types/auth";
+import { memo, useRef, useState } from "react";
 import { postService } from "../service/PostService";
 import { commentService } from "../service/commentService";
 import { toast } from "react-toastify";
-import PopupPostComment from "./CommentModal.";
+import PopupPostComment from "./CommentModal";
 import { friendService } from "../service/friendService";
 import { useNavigate } from "react-router-dom";
 import PostMediaGallery from "./PostMediaGallery";
-import { invalidateComments, updateCachedPost } from "../lib/postCache";
-import { AppContextProvider } from "../context/AppContext";
+import { getCachedComments, invalidateComments, removeCachedPost, updateCachedPost } from "../lib/postCache";
+import { useAppContext } from "../context/appContext";
 import { useClickOutside } from "../hooks/useClickOutside";
 import EditPostModal from "./EditPostModal";
 import VerifiedBadge from "./VerifiedBadge";
+import { getApiErrorMessage } from "../lib/apiError";
 
 interface PostCardProps extends PostResponse {
     variant?: "card" | "stream";
     isFriend?: boolean;
     isPending?: boolean;
     currentUserId?: number;
+    currentUserProfile?: UserResponse | null;
     onDeleted?: (postId: number) => void;
     onUpdated?: (postId: number, changes: Partial<PostResponse>) => void;
 }
@@ -41,7 +44,7 @@ interface PostCardProps extends PostResponse {
 const PostCard: React.FC<PostCardProps> = ({
     id,
     variant = "card",
-    profile,
+    currentUserProfile,
     title,
     content,
     image,
@@ -58,15 +61,10 @@ const PostCard: React.FC<PostCardProps> = ({
     onDeleted,
     onUpdated,
 }) => {
-    const context = useContext(AppContextProvider);
-    const saved = context?.isPostSaved(id) ?? false;
+    const context = useAppContext();
+    const saved = context.isPostSaved(id);
 
-    const [postTitle, setPostTitle] = useState(title);
-    const [postContent, setPostContent] = useState(content);
-    const [isLike, setIsLike] = useState<boolean>(!!likeByMe);
-    const [likeCount, setLikeCount] = useState<number>(like || 0);
-    const [comment, setComment] = useState<boolean>(false);
-    const [commentCount, setCommentCount] = useState<number>(comments?.length || 0);
+    const [commentOpen, setCommentOpen] = useState<boolean>(false);
     const [localPending, setLocalPending] = useState<boolean>(!!isPending);
     const [deleting, setDeleting] = useState<boolean>(false);
     const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
@@ -76,7 +74,17 @@ const PostCard: React.FC<PostCardProps> = ({
     const [sendingComment, setSendingComment] = useState<boolean>(false);
 
     const menuRef = useRef<HTMLDivElement>(null!);
+    const likeRequestPending = useRef(false);
     const navigate = useNavigate();
+
+    const isLike = Boolean(likeByMe);
+    const likeCount = like ?? 0;
+    const commentCount = comments?.length ?? 0;
+
+    const applyOptimisticUpdate = (changes: Partial<PostResponse>) => {
+        updateCachedPost(id, changes);
+        onUpdated?.(id, changes);
+    };
 
     useClickOutside(menuRef, () => {
         setMenuOpen(false);
@@ -88,12 +96,12 @@ const PostCard: React.FC<PostCardProps> = ({
         try {
             setDeleting(true);
             await postService.delete(id);
+            removeCachedPost(id);
             toast.success("Post deleted successfully.");
             setMenuOpen(false);
             onDeleted?.(id);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || "You don't have permission to delete this post.");
-            console.error(e);
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "You don't have permission to delete this post."));
         } finally {
             setDeleting(false);
             setConfirmDelete(false);
@@ -101,21 +109,20 @@ const PostCard: React.FC<PostCardProps> = ({
     };
 
     const handleLike = async () => {
-        const prevIsLike = isLike;
-        const prevLikeCount = likeCount;
-        const nextIsLike = !prevIsLike;
-        const nextLikeCount = prevIsLike ? Math.max(0, prevLikeCount - 1) : prevLikeCount + 1;
+        if (likeRequestPending.current) return;
+        likeRequestPending.current = true;
 
-        setIsLike(nextIsLike);
-        setLikeCount(nextLikeCount);
+        const nextIsLike = !isLike;
+        const nextLikeCount = Math.max(0, likeCount + (nextIsLike ? 1 : -1));
+        applyOptimisticUpdate({ like: nextLikeCount, likeByMe: nextIsLike });
+
         try {
             await postService.toggleLike(id);
-            updateCachedPost(id, { like: nextLikeCount, likeByMe: nextIsLike });
-        } catch (e) {
-            setIsLike(prevIsLike);
-            setLikeCount(prevLikeCount);
-            toast.error("Could not update like. Please try again.");
-            console.error(e);
+        } catch (error: unknown) {
+            applyOptimisticUpdate({ like: likeCount, likeByMe: isLike });
+            toast.error(getApiErrorMessage(error, "Could not update like. Please try again."));
+        } finally {
+            likeRequestPending.current = false;
         }
     };
 
@@ -137,20 +144,22 @@ const PostCard: React.FC<PostCardProps> = ({
 
     const handleShare = async () => {
         const shareUrl = `${window.location.origin}/posts/${id}`;
-        const shareData = { title: postTitle || "KH Social post", text: postContent || postTitle, url: shareUrl };
+        const shareData = { title: title || "KH Social post", text: content || title, url: shareUrl };
         try {
             if (navigator.share) {
                 await navigator.share(shareData);
             } else {
                 await handleCopyLink();
             }
-        } catch (error: any) {
-            if (error?.name !== "AbortError") toast.error("Unable to share this post.");
+        } catch (error: unknown) {
+            const errorName = typeof error === "object" && error !== null && "name" in error
+                ? String((error as { name?: unknown }).name)
+                : "";
+            if (errorName !== "AbortError") toast.error("Unable to share this post.");
         }
     };
 
     const handleBookmark = () => {
-        if (!context) return;
         const added = context.toggleSavePost(id);
         toast.success(added ? "Post saved." : "Removed from saved.");
         setMenuOpen(false);
@@ -161,8 +170,8 @@ const PostCard: React.FC<PostCardProps> = ({
             const message = await friendService.sendRequest(receiverId);
             setLocalPending(true);
             toast.success(message || "Friend request sent.");
-        } catch (e: any) {
-            toast.error(e.response?.data?.message || e.response?.data || e.message || "Could not send friend request");
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Could not send friend request"));
         }
     };
 
@@ -172,21 +181,27 @@ const PostCard: React.FC<PostCardProps> = ({
         if (!text || sendingComment) return;
         try {
             setSendingComment(true);
-            const res = await commentService.comment(id, { content: text });
-            if (res.success) {
-                setQuickComment("");
-                setCommentCount((c) => c + 1);
-                invalidateComments(id);
-                toast.success("Comment added");
+            const response = await commentService.comment(id, { content: text });
+            if (!response.success) throw new Error(response.message || "Failed to add comment");
+            setQuickComment("");
+            invalidateComments(id);
+            toast.success("Comment added");
+            try {
+                const nextComments = await getCachedComments(id, comments, true);
+                applyOptimisticUpdate({ comments: nextComments });
+            } catch (refreshError: unknown) {
+                console.error("Failed to refresh comments after posting", refreshError);
             }
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to add comment");
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to add comment"));
         } finally {
             setSendingComment(false);
         }
     };
 
-    const isSelf = currentUserId ? author?.userId === currentUserId : author?.userId === profile?.id;
+    const isSelf = currentUserId
+        ? author?.userId === currentUserId
+        : Boolean(currentUserProfile?.id) && author?.userId === currentUserProfile?.id;
     const authorRoute = author?.nickname ? `/${author.nickname.replace(/^@/, "")}` : undefined;
 
     return (
@@ -210,6 +225,8 @@ const PostCard: React.FC<PostCardProps> = ({
                                 <img
                                     src={author.profile}
                                     alt={author.username}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
@@ -359,23 +376,23 @@ const PostCard: React.FC<PostCardProps> = ({
 
                 {/* Body */}
                 <div className="space-y-1.5">
-                    {postTitle && (
+                    {title && (
                         <h2
                             onClick={() => navigate(`/posts/${id}`)}
                             className="text-base font-bold text-slate-900 dark:text-white leading-snug cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                         >
-                            {postTitle}
+                            {title}
                         </h2>
                     )}
-                    {postContent && (
+                    {content && (
                         <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
-                            {postContent}
+                            {content}
                         </p>
                     )}
                 </div>
 
                 {/* Media */}
-                <PostMediaGallery postId={id} images={images} image={image} title={postTitle} className="rounded-sm" />
+                <PostMediaGallery postId={id} images={images} image={image} title={title} className="rounded-sm" />
 
                 {/* Actions */}
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -397,7 +414,7 @@ const PostCard: React.FC<PostCardProps> = ({
 
                         <button
                             type="button"
-                            onClick={() => setComment(true)}
+                            onClick={() => setCommentOpen(true)}
                             className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                         >
                             <MessageCircleMore size={15} />
@@ -438,15 +455,17 @@ const PostCard: React.FC<PostCardProps> = ({
                     onSubmit={handleQuickComment}
                     className="flex items-center gap-2 pt-1"
                 >
-                    {profile?.profile ? (
+                    {currentUserProfile?.profile ? (
                         <img
-                            src={profile.profile}
-                            alt={profile.username}
+                            src={currentUserProfile.profile}
+                            alt={currentUserProfile.username}
+                            loading="lazy"
+                            decoding="async"
                             className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
                         />
                     ) : (
                         <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
-                            {profile?.username?.[0]?.toUpperCase() || "U"}
+                            {currentUserProfile?.username?.[0]?.toUpperCase() || "U"}
                         </div>
                     )}
                     <input
@@ -469,13 +488,12 @@ const PostCard: React.FC<PostCardProps> = ({
                 </form>
             </article>
 
-            {comment && (
+            {commentOpen && (
                 <PopupPostComment
                     post={{
                         id,
-                        profile,
-                        title: postTitle,
-                        content: postContent,
+                        title,
+                        content,
                         image,
                         images,
                         author,
@@ -485,10 +503,9 @@ const PostCard: React.FC<PostCardProps> = ({
                         createdAt,
                         updatedAt,
                     }}
-                    onClose={() => setComment(false)}
+                    onClose={() => setCommentOpen(false)}
                     onCommentsChanged={(nextComments) => {
-                        setCommentCount(nextComments.length);
-                        updateCachedPost(id, { comments: nextComments });
+                        applyOptimisticUpdate({ comments: nextComments });
                     }}
                 />
             )}
@@ -496,14 +513,11 @@ const PostCard: React.FC<PostCardProps> = ({
             {editOpen && (
                 <EditPostModal
                     postId={id}
-                    initialTitle={postTitle}
-                    initialContent={postContent}
+                    initialTitle={title}
+                    initialContent={content}
                     onClose={() => setEditOpen(false)}
                     onSaved={({ title: nextTitle, content: nextContent }) => {
-                        setPostTitle(nextTitle);
-                        setPostContent(nextContent);
-                        updateCachedPost(id, { title: nextTitle, content: nextContent });
-                        onUpdated?.(id, { title: nextTitle, content: nextContent });
+                        applyOptimisticUpdate({ title: nextTitle, content: nextContent });
                     }}
                 />
             )}
@@ -511,4 +525,4 @@ const PostCard: React.FC<PostCardProps> = ({
     );
 };
 
-export default PostCard;
+export default memo(PostCard);

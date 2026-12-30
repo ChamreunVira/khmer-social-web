@@ -8,8 +8,16 @@ const FEED_STALE_TIME = 2 * 60 * 1000;
 let feed: PostResponse[] | null = null;
 let feedFetchedAt = 0;
 let feedRequest: Promise<PostResponse[]> | null = null;
+const postsById = new Map<number, PostResponse>();
 const commentsByPost = new Map<number, CommentResponse[]>();
 const commentRequests = new Map<number, Promise<CommentResponse[]>>();
+
+export const cachePosts = (posts: PostResponse[]) => {
+    posts.forEach((post) => {
+        postsById.set(post.id, post);
+        if (post.comments) commentsByPost.set(post.id, post.comments);
+    });
+};
 
 export const getCachedFeed = async (force = false): Promise<PostResponse[]> => {
     if (!force && feed && Date.now() - feedFetchedAt < FEED_STALE_TIME) return feed;
@@ -20,9 +28,7 @@ export const getCachedFeed = async (force = false): Promise<PostResponse[]> => {
             if (!response.success) throw new Error(response.message || "Unable to load posts");
             feed = response.data ?? [];
             feedFetchedAt = Date.now();
-            feed.forEach((post) => {
-                if (post.comments) commentsByPost.set(post.id, post.comments);
-            });
+            cachePosts(feed);
             return feed;
         })
         .finally(() => {
@@ -33,12 +39,12 @@ export const getCachedFeed = async (force = false): Promise<PostResponse[]> => {
 };
 
 export const getCachedPost = async (postId: number): Promise<PostResponse> => {
-    const cachedPost = feed?.find((post) => post.id === postId);
+    const cachedPost = postsById.get(postId) ?? feed?.find((post) => post.id === postId);
     if (cachedPost) return cachedPost;
 
     const response = await postService.getById(postId);
     if (!response.success || !response.data) throw new Error(response.message || "Post not found");
-    if (response.data.comments) commentsByPost.set(postId, response.data.comments);
+    cachePosts([response.data]);
     return response.data;
 };
 
@@ -72,11 +78,20 @@ export const getCachedComments = async (
 };
 
 export const updateCachedPost = (postId: number, changes: Partial<PostResponse>) => {
-    if (!feed) return;
-    feed = feed.map((post) => post.id === postId ? { ...post, ...changes } : post);
+    const cachedPost = postsById.get(postId);
+    if (cachedPost) {
+        postsById.set(postId, { ...cachedPost, ...changes });
+    }
+    if (changes.comments) {
+        commentsByPost.set(postId, changes.comments);
+    }
+    if (feed) {
+        feed = feed.map((post) => post.id === postId ? { ...post, ...changes } : post);
+    }
 };
 
 export const removeCachedPost = (postId: number) => {
+    postsById.delete(postId);
     if (feed) feed = feed.filter((post) => post.id !== postId);
     commentsByPost.delete(postId);
 };

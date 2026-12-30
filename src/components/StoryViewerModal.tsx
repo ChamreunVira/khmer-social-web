@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     ChevronLeft,
     ChevronRight,
+    Music2,
     Pause,
     Play,
     Trash2,
+    Volume2,
     X,
 } from "lucide-react";
+import { toast } from "react-toastify";
 import type { StoryGroup } from "../types/story";
 import VerifiedBadge from "./VerifiedBadge";
 
@@ -42,9 +45,12 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     const [itemIndex, setItemIndex] = useState(0);
     const [progress, setProgress] = useState(0);
     const [paused, setPaused] = useState(false);
+    const [blockedAudioStoryId, setBlockedAudioStoryId] = useState<string | null>(null);
 
+    const audioRef = useRef<HTMLAudioElement>(null);
     const group = groups[groupIndex];
     const item = group?.items[itemIndex];
+    const audioBlocked = Boolean(item?.audioUrl) && blockedAudioStoryId === item?.id;
 
     const goNext = useCallback(() => {
         if (!group) return;
@@ -77,6 +83,36 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     useEffect(() => {
         if (item?.id) onViewStory(item.id);
     }, [item?.id, onViewStory]);
+
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (!item?.audioUrl) {
+            audio.pause();
+            return;
+        }
+        if (paused) {
+            audio.pause();
+            return;
+        }
+
+        const storyId = item.id;
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+            playPromise
+                .then(() => {
+                    setBlockedAudioStoryId((current) => (current === storyId ? null : current));
+                })
+                .catch((error: unknown) => {
+                    if (error instanceof DOMException && error.name === "AbortError") return;
+                    setBlockedAudioStoryId(storyId);
+                });
+        }
+
+        return () => {
+            audio.pause();
+        };
+    }, [item?.id, item?.audioUrl, paused]);
 
     useEffect(() => {
         if (paused || !item) return;
@@ -116,6 +152,17 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
     const canDelete = Boolean(item.isOwn && onDeleteStory);
 
+    const handleEnableAudio = async () => {
+        const audio = audioRef.current;
+        if (!audio || !item?.audioUrl) return;
+        try {
+            await audio.play();
+            setBlockedAudioStoryId((current) => (current === item.id ? null : current));
+        } catch {
+            toast.error("Unable to play background audio.");
+        }
+    };
+
     return (
         <div
             className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6"
@@ -141,6 +188,19 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                 onMouseUp={() => setPaused(false)}
                 onMouseLeave={() => setPaused(false)}
             >
+                {item.audioUrl && (
+                    <audio
+                        key={item.id}
+                        ref={audioRef}
+                        src={item.audioUrl}
+                        loop
+                        playsInline
+                        preload="auto"
+                        aria-hidden="true"
+                        className="hidden"
+                    />
+                )}
+
                 {/* Media / Text Content */}
                 {item.type === "image" && item.mediaUrl ? (
                     <img
@@ -197,8 +257,17 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                                 <span className="truncate">{group.authorName}</span>
                                 {group.authorVerified && <VerifiedBadge size="xs" />}
                             </p>
-                            <p className="text-white/75 text-[11px]">
-                                {formatTimeAgo(item.createdAt)}
+                            <p className="text-white/75 text-[11px] flex items-center gap-1">
+                                <span>{formatTimeAgo(item.createdAt)}</span>
+                                {item.audioUrl && (
+                                    <span
+                                        className="inline-flex items-center gap-0.5"
+                                        title="Background audio"
+                                    >
+                                        <Music2 size={10} />
+                                        <span className="sr-only">Background audio</span>
+                                    </span>
+                                )}
                             </p>
                         </div>
                     </div>
@@ -208,6 +277,18 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                         onMouseDown={(e) => e.stopPropagation()}
                         onMouseUp={(e) => e.stopPropagation()}
                     >
+                        {audioBlocked && (
+                            <button
+                                type="button"
+                                onClick={() => void handleEnableAudio()}
+                                className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/30 transition-colors"
+                                aria-label="Play background audio"
+                                title="Tap to play background audio"
+                            >
+                                <Volume2 size={13} />
+                                <span>Sound</span>
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => setPaused((p) => !p)}

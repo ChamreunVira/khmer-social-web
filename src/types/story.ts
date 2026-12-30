@@ -4,6 +4,7 @@ export interface StoryResponse {
     mediaUrl?: string;
     caption?: string;
     bgColor?: string;
+    audioUrl?: string;
     createdAt: string;
     expiresAt: string;
     author: {
@@ -27,6 +28,7 @@ export interface StoryItem {
     mediaUrl?: string;
     caption?: string;
     bgColor?: string;
+    audioUrl?: string;
     createdAt: number;
     isOwn: boolean;
 }

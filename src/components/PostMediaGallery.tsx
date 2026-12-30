@@ -141,6 +141,7 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({
                                             src={source}
                                             alt={`${title} ${index + 1}`}
                                             loading="lazy"
+                                            decoding="async"
                                             className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] ${
                                                 media.length === 1 ? "max-h-[520px]" : ""
                                             }`}
@@ -332,6 +333,8 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({
                                             <img
                                                 src={src}
                                                 alt={`Thumbnail ${idx + 1}`}
+                                                loading="lazy"
+                                                decoding="async"
                                                 className="w-full h-full object-cover"
                                             />
                                         )}

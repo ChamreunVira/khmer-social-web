@@ -1,29 +1,8 @@
-import React, { createContext, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { UserResponse } from '../types/auth';
 import { atuhService } from '../service/authService';
 import { useLocation, useNavigate } from 'react-router-dom';
-
-export type ThemeMode = 'light' | 'dark';
-
-export interface AppContextValue {
-    isLoggedIn: boolean;
-    setIsLoggedIn: React.Dispatch<React.SetStateAction<boolean>>;
-    userProfile: UserResponse | null;
-    setUserProfile: React.Dispatch<React.SetStateAction<UserResponse | null>>;
-    isPostModelOpen: boolean;
-    setIsPostModelOpen: React.Dispatch<React.SetStateAction<boolean>>;
-    searchQuery: string;
-    setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
-    refreshProfile: () => Promise<void>;
-    authLoading: boolean;
-    savedPostIds: number[];
-    toggleSavePost: (postId: number) => boolean;
-    isPostSaved: (postId: number) => boolean;
-    theme: ThemeMode;
-    toggleTheme: () => void;
-}
-
-export const AppContextProvider = createContext<AppContextValue | null>(null);
+import { AppContextProvider, type AppContextValue, type ThemeMode } from './appContext';
 
 const PUBLIC_PATHS = ["/login", "/register"];
 const BOOKMARKS_KEY = "kh_social_saved_posts";
@@ -142,14 +121,14 @@ const AppContext: React.FC<React.PropsWithChildren> = ({ children }) => {
             }
         };
 
-        checkAuth();
+        void checkAuth();
         return () => {
             active = false;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const contextValue: AppContextValue = {
+    const contextValue = useMemo<AppContextValue>(() => ({
         isLoggedIn,
         setIsLoggedIn,
         userProfile,
@@ -165,7 +144,19 @@ const AppContext: React.FC<React.PropsWithChildren> = ({ children }) => {
         isPostSaved,
         theme,
         toggleTheme,
-    };
+    }), [
+        isLoggedIn,
+        userProfile,
+        isPostModelOpen,
+        searchQuery,
+        refreshProfile,
+        authLoading,
+        savedPostIds,
+        toggleSavePost,
+        isPostSaved,
+        theme,
+        toggleTheme,
+    ]);
 
     return (
         <AppContextProvider.Provider value={contextValue}>

@@ -4,7 +4,7 @@ import type { AuthRequest } from "../../types/auth";
 import { atuhService } from "../../service/authService";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
-import { AppContextProvider } from "../../context/AppContext";
+import { AppContextProvider } from "../../context/appContext";
 import { Mail, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { removeToken, setToken } from "../../utils/tokenManager";
 import AuthLayout from "../../components/AuthLayout";

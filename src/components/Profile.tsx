@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 

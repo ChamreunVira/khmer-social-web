@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Send, Type, X } from "lucide-react";
+import { ImagePlus, Loader2, Music2, Send, Trash2, Type, X } from "lucide-react";
 import { toast } from "react-toastify";
 import type { StoryResponse } from "../types/story";
 import { storyService } from "../service/storyService";
+import { getApiErrorMessage } from "../lib/apiError";
 
 interface StoryCreatorModalProps {
     onClose: () => void;
@@ -18,6 +19,8 @@ const BG_PRESETS = [
     "#b45309",
 ];
 
+const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
+
 const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     onClose,
     onCreated,
@@ -27,14 +30,23 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     const [bgColor, setBgColor] = useState(BG_PRESETS[0]);
     const [file, setFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [audioFile, setAudioFile] = useState<File | null>(null);
+    const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const audioInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         return () => {
             if (previewUrl) URL.revokeObjectURL(previewUrl);
         };
     }, [previewUrl]);
+
+    useEffect(() => {
+        return () => {
+            if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+        };
+    }, [audioPreviewUrl]);
 
     useEffect(() => {
         const prev = document.body.style.overflow;
@@ -69,6 +81,32 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         setFile(null);
     };
 
+    const handleAudioSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const picked = e.target.files?.[0];
+        e.target.value = "";
+        if (!picked) return;
+
+        const isAudio =
+            picked.type.startsWith("audio/") ||
+            /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(picked.name);
+        if (!isAudio) {
+            toast.error("Please select an audio file.");
+            return;
+        }
+        if (picked.size > MAX_AUDIO_SIZE_BYTES) {
+            toast.error("Audio must be 10 MB or smaller.");
+            return;
+        }
+
+        setAudioFile(picked);
+        setAudioPreviewUrl(URL.createObjectURL(picked));
+    };
+
+    const clearAudio = () => {
+        setAudioFile(null);
+        setAudioPreviewUrl(null);
+    };
+
     const canSubmit =
         !saving && (mode === "image" ? Boolean(file) : Boolean(caption.trim()));
 
@@ -84,15 +122,17 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             } else if (mode === "text") {
                 form.append("bgColor", bgColor);
             }
+            if (audioFile) form.append("audio", audioFile);
 
             const response = await storyService.create(form);
-            if (response.success && response.data) {
-                toast.success("Story posted");
-                onCreated(response.data);
-                onClose();
+            if (!response.success || !response.data) {
+                throw new Error(response.message || "Failed to post story");
             }
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || err?.message || "Failed to post story");
+            toast.success("Story posted");
+            onCreated(response.data);
+            onClose();
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to post story"));
         } finally {
             setSaving(false);
         }
@@ -159,6 +199,13 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                         type="file"
                         accept="image/*"
                         onChange={handleFileSelect}
+                        hidden
+                    />
+                    <input
+                        ref={audioInputRef}
+                        type="file"
+                        accept="audio/*"
+                        onChange={handleAudioSelect}
                         hidden
                     />
 
@@ -243,6 +290,60 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                             </div>
                         </div>
                     )}
+
+                    {/* Optional background audio */}
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                    <Music2 size={15} />
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                        Background audio
+                                    </p>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        Optional music for your story
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => audioInputRef.current?.click()}
+                                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors"
+                            >
+                                {audioFile ? "Change" : "Add audio"}
+                            </button>
+                        </div>
+
+                        {audioPreviewUrl ? (
+                            <div className="space-y-2">
+                                <audio
+                                    src={audioPreviewUrl}
+                                    controls
+                                    loop
+                                    className="w-full h-9"
+                                />
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                        {audioFile?.name}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={clearAudio}
+                                        className="p-1 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
+                                        aria-label="Remove background audio"
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                                MP3, M4A, WAV, OGG · up to 10 MB
+                            </p>
+                        )}
+                    </div>
                 </div>
 
                 {/* Footer */}

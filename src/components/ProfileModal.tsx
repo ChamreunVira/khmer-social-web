@@ -17,7 +17,7 @@ import type { UserResponse } from "../types/auth";
 import type { PostResponse } from "../types/post";
 import { atuhService } from "../service/authService";
 import { postService } from "../service/PostService";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { friendService } from "../service/friendService";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";

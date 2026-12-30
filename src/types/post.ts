@@ -1,10 +1,8 @@
-import type { UserResponse } from "./auth";
 import type { CommentResponse } from "./comment";
 
 export interface PostResponse {
     id: number,
     title: string,
-    profile: UserResponse,
     content: string,
     image?: string,
     images?: string[],
@@ -17,12 +15,10 @@ export interface PostResponse {
     },
     comments?: CommentResponse[],
     like: number,
-    likeByMe: boolean
+    likeByMe: boolean,
     createdAt: string,
     updatedAt: string
 };
-
-
 
 export type Posts = Partial<PostResponse>;
 

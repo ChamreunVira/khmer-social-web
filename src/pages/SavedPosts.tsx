@@ -3,7 +3,7 @@ import { Bookmark, ArrowLeft, LoaderCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { getCachedFeed, removeCachedPost } from "../lib/postCache";
 import type { PostResponse } from "../types/post";
 
@@ -17,7 +17,6 @@ const SavedPosts = () => {
 
     useEffect(() => {
         let active = true;
-        setLoading(true);
         getCachedFeed()
             .then((allPosts) => {
                 if (active) setPosts(allPosts);
@@ -83,7 +82,7 @@ const SavedPosts = () => {
                             <PostCard
                                 key={post.id}
                                 {...post}
-                                profile={userProfile!}
+                                currentUserProfile={userProfile}
                                 currentUserId={userProfile?.id}
                                 onDeleted={(postId) => {
                                     removeCachedPost(postId);

@@ -21,7 +21,7 @@ import type { PostResponse } from "../types/post";
 import { userService } from "../service/userService";
 import { postService } from "../service/PostService";
 import { friendService } from "../service/friendService";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
 import PostMediaGallery from "../components/PostMediaGallery";
@@ -395,7 +395,7 @@ const ProfileDetail = () => {
                                     <PostCard
                                         key={post.id}
                                         {...post}
-                                        profile={currentUser!}
+                                        currentUserProfile={currentUser}
                                         currentUserId={currentUser?.id}
                                         isFriend={isFriend}
                                         isPending={isPending}

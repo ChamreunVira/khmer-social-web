@@ -1,11 +1,12 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { PlusCircle } from "lucide-react";
+import { Music2, PlusCircle } from "lucide-react";
 import { toast } from "react-toastify";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { storyService } from "../service/storyService";
 import type { StoryGroup, StoryItem, StoryResponse } from "../types/story";
 import StoryCreatorModal from "./StoryCreatorModal";
 import StoryViewerModal from "./StoryViewerModal";
+import { getApiErrorMessage } from "../lib/apiError";
 
 const StoriesBar: React.FC = () => {
     const context = useContext(AppContextProvider);
@@ -46,8 +47,8 @@ const StoriesBar: React.FC = () => {
             await storyService.delete(numericId);
             setStories((prev) => prev.filter((s) => s.id !== numericId));
             toast.success("Story deleted");
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || "Failed to delete story");
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to delete story"));
         }
     };
 
@@ -81,6 +82,7 @@ const StoriesBar: React.FC = () => {
                 mediaUrl: story.mediaUrl,
                 caption: story.caption,
                 bgColor: story.bgColor,
+                audioUrl: story.audioUrl,
                 createdAt: createdMs,
                 isOwn,
             };
@@ -146,6 +148,7 @@ const StoriesBar: React.FC = () => {
                     <div className="flex items-start gap-3 overflow-x-auto pb-1 custom-scrollbar">
                         {storyGroups.map((group, idx) => {
                             const hasUnviewed = group.items.some((item) => !viewedIds.has(item.id));
+                            const hasAudio = group.items.some((item) => Boolean(item.audioUrl));
                             return (
                                 <button
                                     key={group.authorId}
@@ -153,26 +156,39 @@ const StoriesBar: React.FC = () => {
                                     onClick={() => setViewerGroupIndex(idx)}
                                     className="flex flex-col items-center gap-1 shrink-0 w-13 group"
                                 >
-                                    <div
-                                        className={`w-11 h-11 rounded-full p-[2px] ${
-                                            hasUnviewed
-                                                ? "bg-indigo-600"
-                                                : "bg-slate-200 dark:bg-slate-700"
-                                        }`}
-                                    >
-                                        <div className="w-full h-full rounded-full p-[1.5px] bg-white dark:bg-slate-900 overflow-hidden">
-                                            {group.authorAvatar ? (
-                                                <img
-                                                    src={group.authorAvatar}
-                                                    alt={group.authorName}
-                                                    className="w-full h-full rounded-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-semibold text-xs">
-                                                    {group.authorName[0]?.toUpperCase() || "U"}
-                                                </div>
-                                            )}
+                                    <div className="relative">
+                                        <div
+                                            className={`w-11 h-11 rounded-full p-[2px] ${
+                                                hasUnviewed
+                                                    ? "bg-indigo-600"
+                                                    : "bg-slate-200 dark:bg-slate-700"
+                                            }`}
+                                        >
+                                            <div className="w-full h-full rounded-full p-[1.5px] bg-white dark:bg-slate-900 overflow-hidden">
+                                                {group.authorAvatar ? (
+                                                    <img
+                                                        src={group.authorAvatar}
+                                                        alt={group.authorName}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="w-full h-full rounded-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-semibold text-xs">
+                                                        {group.authorName[0]?.toUpperCase() || "U"}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
+                                        {hasAudio && (
+                                            <span
+                                                className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white ring-2 ring-white dark:ring-slate-900 flex items-center justify-center"
+                                                aria-label="Includes background audio"
+                                                title="Includes background audio"
+                                            >
+                                                <Music2 size={9} />
+                                            </span>
+                                        )}
                                     </div>
                                     <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 truncate w-full text-center">
                                         {group.isOwn ? "You" : group.authorName.split(" ")[0]}

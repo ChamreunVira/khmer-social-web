@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Calendar, Loader2, MapPin, Phone, Save, User } from "lucide-react";
 import { toast } from "react-toastify";
 import { userService } from "../service/userService";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import Navbar from "../components/Navbar";
 import VerifiedBadge from "../components/VerifiedBadge";
 

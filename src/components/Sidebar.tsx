@@ -11,7 +11,7 @@ import {
 import type React from "react";
 import { type ReactElement, useContext } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import BrandLogo from "./BrandLogo";
 import VerifiedBadge from "./VerifiedBadge";
 import { removeToken } from "../utils/tokenManager";

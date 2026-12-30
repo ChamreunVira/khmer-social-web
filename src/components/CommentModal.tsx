@@ -1,14 +1,15 @@
 import type React from "react";
 import { Check, Pencil, Send, Trash2, X } from "lucide-react";
 import type { PostResponse } from "../types/post";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComemntRequest, CommentResponse } from "../types/comment";
 import { commentService } from "../service/commentService";
 import { getCachedComments, invalidateComments } from "../lib/postCache";
 import PostMediaGallery from "./PostMediaGallery";
 import { toast } from "react-toastify";
-import { AppContextProvider } from "../context/AppContext";
+import { useAppContext } from "../context/appContext";
 import VerifiedBadge from "./VerifiedBadge";
+import { getApiErrorMessage } from "../lib/apiError";
 
 interface PopupPostProps {
     post: PostResponse;
@@ -18,31 +19,48 @@ interface PopupPostProps {
 
 const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsChanged }) => {
     const { id, title, content, image, images, author, createdAt, updatedAt } = post;
-    const context = useContext(AppContextProvider);
-    const currentUserId = context?.userProfile?.id;
+    const { userProfile } = useAppContext();
+    const currentUserId = userProfile?.id;
 
     const [data, setData] = useState<ComemntRequest>({
         content: "",
     });
     const [isLoading, setIsLoading] = useState<boolean>(false);
-    const [comments, setComments] = useState<CommentResponse[]>(post.comments || []);
+    const [comments, setComments] = useState<CommentResponse[]>(post.comments ?? []);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editingText, setEditingText] = useState<string>("");
     const [busyCommentId, setBusyCommentId] = useState<number | null>(null);
 
+    const initialCommentsRef = useRef(post.comments);
+    initialCommentsRef.current = post.comments;
+    const onCommentsChangedRef = useRef(onCommentsChanged);
+    onCommentsChangedRef.current = onCommentsChanged;
+
+    const fetchComments = useCallback(async (force = false) => {
+        try {
+            const nextComments = await getCachedComments(id, initialCommentsRef.current, force);
+            setComments(nextComments);
+            onCommentsChangedRef.current?.(nextComments);
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Unable to load comments. Please try again."));
+        }
+    }, [id]);
+
+    useEffect(() => {
+        void fetchComments();
+    }, [fetchComments]);
+
     const handlePostComment = async () => {
-        if (!data.content.trim()) return;
+        if (!data.content.trim() || isLoading) return;
         try {
             setIsLoading(true);
             const response = await commentService.comment(id, { content: data.content.trim() });
-            if (response.success) {
-                setData({ content: "" });
-                invalidateComments(id);
-                await handleFetchComment(id, true);
-            }
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || "Failed to post comment.");
-            console.error("error posting comment", e);
+            if (!response.success) throw new Error(response.message || "Unable to post comment");
+            setData({ content: "" });
+            invalidateComments(id);
+            await fetchComments(true);
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to post comment."));
         } finally {
             setIsLoading(false);
         }
@@ -52,18 +70,19 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
         if (!editingText.trim()) return;
         try {
             setBusyCommentId(commentId);
-            await commentService.update(commentId, { content: editingText.trim() });
-            const nextComments = comments.map((c) =>
-                c.id === commentId ? { ...c, content: editingText.trim() } : c
+            const response = await commentService.update(commentId, { content: editingText.trim() });
+            if (!response.success) throw new Error(response.message || "Unable to update comment");
+            const nextComments = comments.map((comment) =>
+                comment.id === commentId ? { ...comment, content: editingText.trim() } : comment
             );
             setComments(nextComments);
-            onCommentsChanged?.(nextComments);
+            onCommentsChangedRef.current?.(nextComments);
             invalidateComments(id);
             setEditingId(null);
             setEditingText("");
             toast.success("Comment updated.");
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || "Failed to update comment.");
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to update comment."));
         } finally {
             setBusyCommentId(null);
         }
@@ -72,33 +91,19 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
     const handleDeleteComment = async (commentId: number) => {
         try {
             setBusyCommentId(commentId);
-            await commentService.delete(commentId);
-            const nextComments = comments.filter((c) => c.id !== commentId);
+            const response = await commentService.delete(commentId);
+            if (response && !response.success) throw new Error(response.message || "Unable to delete comment");
+            const nextComments = comments.filter((comment) => comment.id !== commentId);
             setComments(nextComments);
-            onCommentsChanged?.(nextComments);
+            onCommentsChangedRef.current?.(nextComments);
             invalidateComments(id);
             toast.success("Comment deleted.");
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || "Failed to delete comment.");
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to delete comment."));
         } finally {
             setBusyCommentId(null);
         }
     };
-
-    const handleFetchComment = async (postId: number, force = false) => {
-        try {
-            const nextComments = await getCachedComments(postId, post.comments, force);
-            setComments(nextComments);
-            onCommentsChanged?.(nextComments);
-        } catch (e) {
-            console.error("error fetching comments", e);
-        }
-    };
-
-    useEffect(() => {
-        handleFetchComment(id);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id]);
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "Enter" && !e.shiftKey) {
@@ -138,6 +143,8 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                                     <img
                                         src={author.profile}
                                         alt={author.username}
+                                        loading="lazy"
+                                        decoding="async"
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
@@ -189,6 +196,8 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                                                         <img
                                                             src={comment.profile || comment.image}
                                                             alt={comment.username}
+                                                            loading="lazy"
+                                                            decoding="async"
                                                             className="w-full h-full object-cover"
                                                         />
                                                     ) : (

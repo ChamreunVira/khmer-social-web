@@ -1,16 +1,14 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { friendService } from "../service/friendService";
-import { postService } from "../service/PostService";
-import { toast } from "react-toastify";
 import type { PostResponse } from "../types/post";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import PostCard from "../components/PostCard.tsx";
-import { AppContextProvider } from "../context/AppContext";
-import PostModelPost from "../components/PostModel.tsx";
-import Friends from "../components/Friends.tsx";
-import UserProfileModal from "../components/ProfileModal.tsx";
+import PostCard from "../components/PostCard";
+import { useAppContext } from "../context/appContext";
+import PostModelPost from "../components/PostModel";
+import Friends from "../components/Friends";
+import UserProfileModal from "../components/ProfileModal";
 import StoriesBar from "../components/StoriesBar";
 import { useNavigate } from "react-router-dom";
 import {
@@ -22,46 +20,45 @@ import {
     X,
 } from "lucide-react";
 import { invalidateFeed, removeCachedPost } from "../lib/postCache";
+import PostSkeleton from "../components/PostSkeleton";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { useInfinitePosts } from "../hooks/useInfinitePosts";
+import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
 
 type FeedTab = "all" | "friends" | "popular" | "media";
-
-const PostSkeleton = () => (
-    <div className="px-4 sm:px-5 py-5 border-b border-slate-200 dark:border-slate-800 animate-pulse flex gap-3">
-        <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 shrink-0" />
-        <div className="flex-1 space-y-2.5">
-            <div className="h-3.5 w-36 bg-slate-200 dark:bg-slate-800 rounded-sm" />
-            <div className="h-3 w-full bg-slate-100 dark:bg-slate-800/70 rounded-sm" />
-            <div className="h-3 w-3/4 bg-slate-100 dark:bg-slate-800/70 rounded-sm" />
-            <div className="h-44 w-full bg-slate-100 dark:bg-slate-800/70 rounded-md mt-2" />
-        </div>
-    </div>
-);
 
 const FEED_PAGE_SIZE = 10;
 
 const Home = () => {
-    const [posts, setPosts] = useState<PostResponse[]>([]);
     const [friends, setFriends] = useState<FriendResponse[]>([]);
     const [pending, setPending] = useState<FriendSenderResponse[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [loadingMore, setLoadingMore] = useState(false);
-    const [hasMore, setHasMore] = useState(true);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [isFriendsOpen, setIsFriendsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<FeedTab>("all");
 
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const feedEndRef = useRef<HTMLDivElement>(null);
-    const pageRef = useRef(0);
-    const loadingMoreRef = useRef(false);
-    const context = useContext(AppContextProvider);
-    const userProfile = context?.userProfile ?? null;
-    const isPostModelOpen = context?.isPostModelOpen ?? false;
-    const setIsPostModelOpen = context?.setIsPostModelOpen;
-    const searchQuery = context?.searchQuery ?? "";
-    const setSearchQuery = context?.setSearchQuery;
-
+    const {
+        userProfile,
+        isPostModelOpen,
+        setIsPostModelOpen,
+        searchQuery,
+        setSearchQuery,
+    } = useAppContext();
     const navigate = useNavigate();
+    const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 350);
+
+    const {
+        posts,
+        isInitialLoading,
+        isLoadingMore,
+        initialError,
+        loadMoreError,
+        hasMore,
+        loadMore,
+        reload,
+        updatePost,
+        removePost,
+    } = useInfinitePosts(debouncedSearchQuery, FEED_PAGE_SIZE);
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -74,108 +71,82 @@ const Home = () => {
         return () => window.removeEventListener("keydown", onKeyDown);
     }, []);
 
-    const handleFetchPost = async () => {
-        setLoading(true);
-        pageRef.current = 0;
-        setHasMore(true);
-        try {
-            const response = await postService.getPage(0, FEED_PAGE_SIZE);
-            if (!response.success) throw new Error(response.message || "Unable to load posts");
-            const nextPosts = response.data ?? [];
-            setPosts(nextPosts);
-            pageRef.current = 1;
-            setHasMore(nextPosts.length === FEED_PAGE_SIZE);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.message || "Failed to load posts.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const loadMorePosts = async () => {
-        if (loadingMoreRef.current || loading || !hasMore) return;
-        loadingMoreRef.current = true;
-        setLoadingMore(true);
-        try {
-            const response = await postService.getPage(pageRef.current, FEED_PAGE_SIZE);
-            if (!response.success) throw new Error(response.message || "Unable to load more posts");
-            const nextPosts = response.data ?? [];
-            setPosts((current) => [...current, ...nextPosts.filter((post) => !current.some((item) => item.id === post.id))]);
-            pageRef.current += 1;
-            setHasMore(nextPosts.length === FEED_PAGE_SIZE);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.message || "Failed to load more posts.");
-        } finally {
-            loadingMoreRef.current = false;
-            setLoadingMore(false);
-        }
-    };
-
-    const fetchFriendsData = async () => {
+    useEffect(() => {
         if (!userProfile?.id) return;
-        try {
-            const [friendList, pendingList] = await Promise.all([
-                friendService.getFriends(userProfile.id),
-                friendService.getPending(userProfile.id),
-            ]);
-            setFriends(friendList || []);
-            setPending(pendingList || []);
-        } catch (e) {
-            console.error("Error loading friend relations:", e);
-        }
-    };
+        let active = true;
 
-    useEffect(() => {
-        handleFetchPost();
-    }, []);
+        Promise.all([
+            friendService.getFriends(userProfile.id),
+            friendService.getPending(userProfile.id),
+        ])
+            .then(([friendList, pendingList]) => {
+                if (!active) return;
+                setFriends(friendList || []);
+                setPending(pendingList || []);
+            })
+            .catch((error: unknown) => {
+                console.error("Error loading friend relations:", error);
+            });
 
-    useEffect(() => {
-        const target = feedEndRef.current;
-        if (!target || !hasMore || loading || loadingMore) return;
-        const observer = new IntersectionObserver((entries) => {
-            if (entries.some((entry) => entry.isIntersecting)) void loadMorePosts();
-        }, { rootMargin: "500px 0px" });
-        observer.observe(target);
-        return () => observer.disconnect();
-    }, [hasMore, loading, loadingMore]);
-
-    useEffect(() => {
-        if (userProfile?.id) {
-            fetchFriendsData();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        return () => {
+            active = false;
+        };
     }, [userProfile?.id]);
+
+    const handleLoadMore = useCallback(() => {
+        void loadMore();
+    }, [loadMore]);
+
+    const loadMoreSentinelRef = useIntersectionObserver<HTMLDivElement>({
+        enabled: hasMore && posts.length > 0 && !isInitialLoading && !isLoadingMore && !loadMoreError,
+        rootMargin: "500px 0px",
+        onIntersect: handleLoadMore,
+    });
+
+    const handleRefresh = useCallback(() => {
+        invalidateFeed();
+        void reload();
+    }, [reload]);
+
+    const handleTabChange = useCallback((tab: FeedTab) => {
+        if (tab === activeTab) return;
+        setActiveTab(tab);
+        void reload();
+    }, [activeTab, reload]);
+
+    const handlePostDeleted = useCallback((postId: number) => {
+        removeCachedPost(postId);
+        removePost(postId);
+    }, [removePost]);
+
+    const handlePostUpdated = useCallback((postId: number, changes: Partial<PostResponse>) => {
+        updatePost(postId, changes);
+    }, [updatePost]);
+
+    const handlePostCreated = useCallback(() => {
+        invalidateFeed();
+        void reload();
+    }, [reload]);
 
     const friendUserIds = useMemo(() => friends.map((f) => f.userId), [friends]);
     const pendingSenderIds = useMemo(() => pending.map((p) => p.sender.userId), [pending]);
 
     const filteredPosts = useMemo(() => {
-        let list = [...posts];
-
-        if (searchQuery && searchQuery.trim() !== "") {
-            const q = searchQuery.toLowerCase();
-            list = list.filter(
-                (post) =>
-                    post.title?.toLowerCase().includes(q) ||
-                    post.content?.toLowerCase().includes(q) ||
-                    post.author?.username?.toLowerCase().includes(q)
-            );
-        }
-
         if (activeTab === "friends") {
-            list = list.filter(
+            return posts.filter(
                 (post) =>
                     post.author?.userId === userProfile?.id ||
                     (!!post.author?.userId && friendUserIds.includes(post.author.userId))
             );
-        } else if (activeTab === "media") {
-            list = list.filter((post) => Boolean(post.image || (post.images && post.images.length > 0)));
-        } else if (activeTab === "popular") {
-            list.sort((a, b) => (b.like || 0) - (a.like || 0));
         }
-
-        return list;
-    }, [posts, searchQuery, activeTab, friendUserIds, userProfile?.id]);
+        if (activeTab === "media") {
+            return posts.filter((post) => Boolean(post.image || (post.images && post.images.length > 0)));
+        }
+        if (activeTab === "popular") {
+            return [...posts].sort((a, b) => (b.like || 0) - (a.like || 0));
+        }
+        return posts;
+    }, [posts, activeTab, friendUserIds, userProfile?.id]);
 
     const profileRoute = userProfile?.nickname
         ? `/${userProfile.nickname.replace(/^@/, "")}`
@@ -210,7 +181,7 @@ const Home = () => {
                                     <button
                                         key={tab.id}
                                         type="button"
-                                        onClick={() => setActiveTab(tab.id)}
+                                        onClick={() => handleTabChange(tab.id)}
                                         className={`relative flex-1 min-w-[78px] py-3.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-900 ${
                                             isActive
                                                 ? "text-slate-900 dark:text-white font-semibold"
@@ -227,16 +198,13 @@ const Home = () => {
                         </div>
                         <button
                             type="button"
-                            disabled={loading}
-                            onClick={() => {
-                                invalidateFeed();
-                                handleFetchPost();
-                            }}
+                            disabled={isInitialLoading || isLoadingMore}
+                            onClick={handleRefresh}
                             className="shrink-0 px-3 py-3 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
                             title="Refresh feed"
                             aria-label="Refresh feed"
                         >
-                            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                            <RefreshCw size={15} className={isInitialLoading ? "animate-spin" : ""} />
                         </button>
                     </div>
 
@@ -299,46 +267,39 @@ const Home = () => {
 
                     {/* Feed Stream */}
                     <div className="flex-1 flex flex-col">
-                        {loading && posts.length === 0 ? (
-                            <>
-                                <PostSkeleton />
-                                <PostSkeleton />
-                            </>
+                        {isInitialLoading ? (
+                            <PostSkeleton count={2} />
+                        ) : initialError ? (
+                            <div className="text-center py-20 px-6" role="alert">
+                                <div className="w-10 h-10 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center mx-auto mb-3 border border-rose-100 dark:border-rose-900">
+                                    <Inbox size={18} />
+                                </div>
+                                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                                    Unable to load posts
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    {initialError}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => void reload()}
+                                    className="btn mt-4 text-xs"
+                                >
+                                    Try again
+                                </button>
+                            </div>
                         ) : filteredPosts.length > 0 ? (
                             filteredPosts.map((post) => (
                                 <PostCard
                                     key={post.id}
                                     variant="stream"
-                                    profile={userProfile!}
-                                    id={post.id}
-                                    title={post.title}
-                                    content={post.content}
-                                    image={post.image}
-                                    images={post.images}
-                                    author={post.author}
-                                    comments={post.comments}
-                                    like={post.like}
-                                    likeByMe={post.likeByMe}
-                                    createdAt={post.createdAt}
-                                    updatedAt={post.updatedAt}
+                                    {...post}
+                                    currentUserProfile={userProfile}
                                     currentUserId={userProfile?.id}
                                     isFriend={!!post.author?.userId && friendUserIds.includes(post.author.userId)}
                                     isPending={!!post.author?.userId && pendingSenderIds.includes(post.author.userId)}
-                                    onDeleted={(postId) => {
-                                        removeCachedPost(postId);
-                                        setPosts((currentPosts) =>
-                                            currentPosts.filter((currentPost) => currentPost.id !== postId)
-                                        );
-                                    }}
-                                    onUpdated={(postId, changes) => {
-                                        setPosts((currentPosts) =>
-                                            currentPosts.map((currentPost) =>
-                                                currentPost.id === postId
-                                                    ? { ...currentPost, ...changes }
-                                                    : currentPost
-                                            )
-                                        );
-                                    }}
+                                    onDeleted={handlePostDeleted}
+                                    onUpdated={handlePostUpdated}
                                 />
                             ))
                         ) : (
@@ -347,8 +308,8 @@ const Home = () => {
                                     <Inbox size={18} />
                                 </div>
                                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                                    {searchQuery
-                                        ? `No results for "${searchQuery}"`
+                                    {searchQuery.trim()
+                                        ? `No results for "${searchQuery.trim()}"`
                                         : activeTab === "friends"
                                         ? "No posts from friends yet"
                                         : activeTab === "media"
@@ -363,7 +324,7 @@ const Home = () => {
                                 {activeTab !== "all" ? (
                                     <button
                                         type="button"
-                                        onClick={() => setActiveTab("all")}
+                                        onClick={() => handleTabChange("all")}
                                         className="btn-secondary mt-4 text-xs"
                                     >
                                         View all posts
@@ -372,13 +333,28 @@ const Home = () => {
                             </div>
                         )}
                         {posts.length > 0 && hasMore ? (
-                            <div ref={feedEndRef} className="py-5" aria-live="polite">
-                                {loadingMore ? (
-                                    <div className="px-4 sm:px-5"><PostSkeleton /></div>
+                            <div ref={loadMoreSentinelRef} className="py-5" aria-live="polite">
+                                {isLoadingMore ? (
+                                    <PostSkeleton />
+                                ) : loadMoreError ? (
+                                    <div className="px-4 sm:px-5 text-center" role="alert">
+                                        <p className="text-xs text-rose-500">{loadMoreError}</p>
+                                        <button
+                                            type="button"
+                                            onClick={handleLoadMore}
+                                            className="btn-secondary mt-2 text-xs"
+                                        >
+                                            Retry
+                                        </button>
+                                    </div>
                                 ) : (
                                     <span className="sr-only">Scroll to load more posts</span>
                                 )}
                             </div>
+                        ) : posts.length > 0 && !isInitialLoading && !initialError ? (
+                            <p className="py-5 text-center text-xs text-slate-400 dark:text-slate-500">
+                                You&apos;re all caught up.
+                            </p>
                         ) : null}
                     </div>
                 </section>
@@ -395,14 +371,14 @@ const Home = () => {
                             ref={searchInputRef}
                             type="text"
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery?.(e.target.value)}
+                            onChange={(e) => setSearchQuery(e.target.value)}
                             className="w-full h-9 pl-9 pr-12 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-400 outline-none transition-colors"
-                            placeholder="Search people or posts..."
+                            placeholder="Search posts..."
                         />
                         {searchQuery ? (
                             <button
                                 type="button"
-                                onClick={() => setSearchQuery?.("")}
+                                onClick={() => setSearchQuery("")}
                                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
                                 aria-label="Clear search"
                             >
@@ -428,12 +404,7 @@ const Home = () => {
             </div>
 
             {isPostModelOpen && (
-                <PostModelPost
-                    onPostCreated={() => {
-                        invalidateFeed();
-                        handleFetchPost();
-                    }}
-                />
+                <PostModelPost onPostCreated={handlePostCreated} />
             )}
 
             {isFriendsOpen && (

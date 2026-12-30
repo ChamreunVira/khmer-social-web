@@ -11,7 +11,7 @@ import {
     UploadCloud,
     X,
 } from "lucide-react";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import FileDropzone from "./FileDropzone";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { toast } from "react-toastify";

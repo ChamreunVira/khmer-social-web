@@ -1,46 +1,57 @@
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
-import { AppContextProvider } from "../context/AppContext";
+import { useAppContext } from "../context/appContext";
+import { getApiErrorMessage } from "../lib/apiError";
 import { getCachedPost, removeCachedPost } from "../lib/postCache";
 import type { PostResponse } from "../types/post";
 
 const PostDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const context = useContext(AppContextProvider);
-    const userProfile = context?.userProfile ?? null;
+    const { userProfile } = useAppContext();
+    const postId = Number(id);
+    const isValidPostId = Number.isInteger(postId) && postId > 0;
 
     const [post, setPost] = useState<PostResponse | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(isValidPostId);
     const [error, setError] = useState("");
 
     useEffect(() => {
-        const postId = Number(id);
-        if (!Number.isInteger(postId) || postId <= 0) {
-            setError("This post link is not valid.");
-            setLoading(false);
-            return;
-        }
+        if (!isValidPostId) return;
 
         let active = true;
-        setLoading(true);
-        setError("");
         getCachedPost(postId)
             .then((nextPost) => active && setPost(nextPost))
-            .catch((requestError: any) =>
-                active && setError(requestError?.response?.data?.message || requestError.message || "Unable to load this post.")
-            )
-            .finally(() => active && setLoading(false));
+            .catch((requestError: unknown) => {
+                if (active) setError(getApiErrorMessage(requestError, "Unable to load this post."));
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
         return () => {
             active = false;
         };
-    }, [id]);
+    }, [isValidPostId, postId]);
+
+    const handlePostUpdated = useCallback((updatedPostId: number, changes: Partial<PostResponse>) => {
+        setPost((currentPost) => currentPost && currentPost.id === updatedPostId
+            ? { ...currentPost, ...changes }
+            : currentPost);
+    }, []);
+
+    const handlePostDeleted = useCallback((deletedPostId: number) => {
+        removeCachedPost(deletedPostId);
+        navigate("/");
+    }, [navigate]);
+
+    const displayedError = isValidPostId ? error : "This post link is not valid.";
 
     return (
-        <main className="min-h-screen bg-slate-50">
+        <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
             <Navbar />
             <section className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
                 <Link
@@ -55,20 +66,18 @@ const PostDetail = () => {
                         <LoaderCircle className="h-7 w-7 animate-spin" />
                     </div>
                 )}
-                {error && !loading && (
+                {displayedError && !loading && (
                     <div className="card border-rose-200 p-8 text-center text-sm text-rose-600">
-                        {error}
+                        {displayedError}
                     </div>
                 )}
-                {post && !loading && (
+                {post && !loading && isValidPostId && !displayedError && (
                     <PostCard
                         {...post}
-                        profile={userProfile!}
+                        currentUserProfile={userProfile}
                         currentUserId={userProfile?.id}
-                        onDeleted={(postId) => {
-                            removeCachedPost(postId);
-                            navigate("/");
-                        }}
+                        onUpdated={handlePostUpdated}
+                        onDeleted={handlePostDeleted}
                     />
                 )}
             </section>

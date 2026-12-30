@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { friendService } from "../service/friendService";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
-import { AppContextProvider } from "../context/AppContext";
+import { AppContextProvider } from "../context/appContext";
 import { UserPlus, UserCheck, Trash2, Users, Check } from "lucide-react";
 import VerifiedBadge from "./VerifiedBadge";
 
