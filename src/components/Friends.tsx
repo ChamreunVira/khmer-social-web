@@ -3,8 +3,11 @@ import { toast } from "react-toastify";
 import { friendService } from "../service/friendService";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 import { AppContextProvider } from "../context/appContext";
-import { UserPlus, UserCheck, Trash2, Users, Check } from "lucide-react";
+import { UserPlus, Trash2, Users, Check } from "lucide-react";
 import VerifiedBadge from "./VerifiedBadge";
+import ConfirmDialog from "./ConfirmDialog";
+import Avatar from "./Avatar";
+import { getDisplayName } from "../lib/format";
 
 interface FriendsProps {
     onSelectUser?: (userId: number) => void;
@@ -20,6 +23,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
     const [sentRequests, setSentRequests] = useState<number[]>([]);
     const [loading, setLoading] = useState(false);
     const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+    const [friendToRemove, setFriendToRemove] = useState<FriendResponse | null>(null);
 
     const fetchFriendsData = async () => {
         if (!userProfile?.id) return;
@@ -32,7 +36,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             setFriends(friendList ?? []);
             setPending((pendingList ?? []).filter((p) => p.status === "PENDING"));
             setSuggestions(suggestionList ?? []);
-        } catch (e: any) {
+        } catch (e) {
             console.error("Error fetching friend data:", e);
             setFriends([]);
             setPending([]);
@@ -51,8 +55,11 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             await friendService.accept(requestId);
             toast.success("Friend request accepted");
             fetchFriendsData();
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to accept request";
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to accept request";
             toast.error(errorMsg);
         } finally {
             setLoading(false);
@@ -65,8 +72,11 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             await friendService.reject(requestId);
             toast.success("Request declined");
             setPending((prev) => prev.filter((p) => p.id !== requestId));
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to reject request";
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to reject request";
             toast.error(errorMsg);
         } finally {
             setLoading(false);
@@ -80,8 +90,11 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             await Promise.all(pending.map((p) => friendService.accept(p.id)));
             toast.success("Accepted all requests");
             fetchFriendsData();
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to accept all requests";
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to accept all requests";
             toast.error(errorMsg);
             fetchFriendsData();
         } finally {
@@ -96,8 +109,11 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             await Promise.all(pending.map((p) => friendService.reject(p.id)));
             toast.success("Cleared requests");
             fetchFriendsData();
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to reject all requests";
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to reject all requests";
             toast.error(errorMsg);
             fetchFriendsData();
         } finally {
@@ -109,41 +125,46 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
         try {
             await friendService.sendRequest(receiverId);
             toast.success("Friend request sent");
-            setSentRequests((prev) => [...prev, receiverId]);
-            setTimeout(() => {
-                setSuggestions((prev) => prev.filter((s) => s.userId !== receiverId));
-                setSentRequests((prev) => prev.filter((id) => id !== receiverId));
-            }, 900);
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to send request";
+            setSentRequests((prev) => (prev.includes(receiverId) ? prev : [...prev, receiverId]));
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to send request";
             toast.error(errorMsg);
         }
     };
 
     const handleRemoveFriend = async (friendId: number) => {
+        setLoading(true);
         try {
             await friendService.deleteFriend(friendId);
             toast.info("Friend removed");
             setFriends((prev) => prev.filter((f) => f.userId !== friendId));
+            setFriendToRemove(null);
             fetchFriendsData();
-        } catch (e: any) {
-            const errorMsg = e.response?.data?.message || e.response?.data || e.message || "Failed to remove friend";
+        } catch (e: unknown) {
+            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
+            const errorMsg = err.response?.data && typeof err.response.data === "object"
+                ? err.response.data.message
+                : (err.response?.data as string | undefined) || err.message || "Failed to remove friend";
             toast.error(errorMsg);
+        } finally {
+            setLoading(false);
         }
     };
 
     const displayedSuggestions = showAllSuggestions ? suggestions : suggestions.slice(0, 5);
 
     return (
-        <div className="flex flex-col gap-3 w-full">
+        <div className="flex w-full flex-col gap-4">
             {/* Pending Friend Requests */}
             {pending.length > 0 && (
-                <div className="card p-3.5">
-                    <div className="flex items-center justify-between mb-3 gap-2">
-                        <h3 className="font-semibold text-slate-900 dark:text-white text-xs uppercase tracking-wider flex items-center gap-1.5">
-                            <UserCheck className="w-3.5 h-3.5 text-slate-500" />
+                <section className="rounded-2xl border border-line bg-surface p-4">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <h3 className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
                             <span>Requests</span>
-                            <span className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold rounded-sm leading-none tabular-nums">
+                            <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold leading-none text-muted tabular-nums">
                                 {pending.length}
                             </span>
                         </h3>
@@ -151,14 +172,14 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                             <button
                                 disabled={loading}
                                 onClick={handleAcceptAll}
-                                className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline px-1.5 py-0.5 disabled:opacity-50"
+                                className="px-1.5 py-1 text-xs font-medium text-brand hover:underline disabled:opacity-50"
                             >
                                 Accept all
                             </button>
                             <button
                                 disabled={loading}
                                 onClick={handleRejectAll}
-                                className="text-[11px] font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 px-1.5 py-0.5 disabled:opacity-50"
+                                className="px-1.5 py-1 text-xs font-medium text-muted hover:text-ink disabled:opacity-50"
                             >
                                 Clear
                             </button>
@@ -166,44 +187,36 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                     </div>
                     <div className="flex flex-col gap-2">
                         {pending.map((req) => (
-                            <div
-                                key={req.id}
-                                className="flex items-center gap-2.5 p-1.5 rounded-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                            >
-                                <div
+                            <div key={req.id} className="flex items-center gap-2.5 py-1">
+                                <button
+                                    type="button"
                                     onClick={() => onSelectUser?.(req.sender.userId)}
-                                    className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 text-xs font-semibold shrink-0 cursor-pointer overflow-hidden border border-slate-200 dark:border-slate-700"
+                                    className="shrink-0 rounded-full"
+                                    aria-label={`Open ${getDisplayName(req.sender)}`}
                                 >
-                                    {req.sender.profile ? (
-                                        <img
-                                            src={req.sender.profile}
-                                            alt={req.sender.username}
-                                            className="w-full h-full object-cover"
-                                        />
-                                    ) : (
-                                        req.sender.username?.[0]?.toUpperCase()
-                                    )}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p
+                                    <Avatar src={req.sender.profile} name={getDisplayName(req.sender)} size="sm" />
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                    <button
+                                        type="button"
                                         onClick={() => onSelectUser?.(req.sender.userId)}
-                                        className="text-xs font-semibold text-slate-900 dark:text-white truncate cursor-pointer hover:underline flex items-center gap-1"
+                                        className="flex max-w-full items-center gap-1 truncate text-sm font-semibold leading-[1.5] text-ink hover:underline"
                                     >
-                                        <span className="truncate">{req.sender.username}</span>
+                                        <span className="truncate">{getDisplayName(req.sender)}</span>
                                         {req.sender.verified && <VerifiedBadge size="xs" />}
-                                    </p>
-                                    <div className="flex gap-1.5 mt-1">
+                                    </button>
+                                    <div className="mt-1.5 flex gap-1.5">
                                         <button
                                             disabled={loading}
                                             onClick={() => handleAccept(req.id)}
-                                            className="bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white text-[11px] px-2.5 py-1 rounded-sm font-medium transition-colors disabled:opacity-50"
+                                            className="btn rounded-full px-3 py-1 text-xs disabled:opacity-50"
                                         >
                                             Accept
                                         </button>
                                         <button
                                             disabled={loading}
                                             onClick={() => handleReject(req.id)}
-                                            className="text-[11px] px-2.5 py-1 rounded-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors disabled:opacity-50"
+                                            className="btn-secondary rounded-full px-3 py-1 text-xs disabled:opacity-50"
                                         >
                                             Decline
                                         </button>
@@ -212,151 +225,154 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
                             </div>
                         ))}
                     </div>
-                </div>
+                </section>
             )}
 
-            {/* Friend Suggestions */}
-            <div className="card p-3.5">
-                <div className="flex items-center justify-between mb-2.5">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-                        Suggested
-                    </h3>
-                    {suggestions.length > 5 && (
-                        <button
-                            onClick={() => setShowAllSuggestions(!showAllSuggestions)}
-                            className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium hover:underline"
-                        >
-                            {showAllSuggestions ? "Less" : `All (${suggestions.length})`}
-                        </button>
-                    )}
-                </div>
-
-                {suggestions.length === 0 ? (
-                    <div className="text-center py-4 px-2">
-                        <p className="text-slate-400 text-xs">No suggestions right now.</p>
+            {/* Friend Suggestions — hidden when empty */}
+            {suggestions.length > 0 && (
+                <section className="rounded-2xl border border-line bg-surface p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h3 className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                            <UserPlus className="h-4 w-4 text-muted" />
+                            Suggested
+                        </h3>
+                        {suggestions.length > 5 && (
+                            <button
+                                onClick={() => setShowAllSuggestions(!showAllSuggestions)}
+                                className="text-xs font-medium text-brand hover:underline"
+                            >
+                                {showAllSuggestions ? "Less" : `All (${suggestions.length})`}
+                            </button>
+                        )}
                     </div>
-                ) : (
+
                     <div className="flex flex-col gap-1">
                         {displayedSuggestions.map((user) => {
                             const isSent = sentRequests.includes(user.userId);
+                            const displayName = getDisplayName(user);
                             return (
                                 <div
                                     key={user.userId}
-                                    className="flex items-center justify-between gap-2 p-1.5 rounded-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                                    className="flex items-center justify-between gap-2 py-1.5"
                                 >
-                                    <div
-                                        onClick={() => onSelectUser?.(user.userId)}
-                                        className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1"
-                                    >
-                                        <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden border border-slate-200 dark:border-slate-700">
-                                            {user.profile ? (
-                                                <img
-                                                    src={user.profile}
-                                                    alt={user.username}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                user.username?.[0]?.toUpperCase()
-                                            )}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate hover:underline flex items-center gap-1">
-                                                <span className="truncate">{user.username}</span>
-                                                {user.verified && <VerifiedBadge size="xs" />}
-                                            </p>
-                                            <p className="text-[11px] text-slate-400 truncate">
-                                                {user.nickname || user.email}
-                                            </p>
-                                        </div>
-                                    </div>
                                     <button
+                                        type="button"
+                                        onClick={() => onSelectUser?.(user.userId)}
+                                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                                    >
+                                        <Avatar src={user.profile} name={displayName} size="sm" />
+                                        <span className="min-w-0">
+                                            <span className="flex items-center gap-1 truncate text-sm font-semibold leading-[1.5] text-ink">
+                                                <span className="truncate">{displayName}</span>
+                                                {user.verified && <VerifiedBadge size="xs" />}
+                                            </span>
+                                            {user.nickname && !user.nickname.includes("@") && (
+                                                <span className="block truncate text-xs text-muted">
+                                                    {user.nickname}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
                                         disabled={isSent}
                                         onClick={() => handleSendRequest(user.userId)}
-                                        className={`px-2 py-1 rounded-sm text-[11px] font-medium border transition-colors flex items-center gap-1 shrink-0 ${
+                                        className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                             isSent
-                                                ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-900"
-                                                : "bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700"
+                                                ? "border-line bg-subtle text-muted"
+                                                : "border-line bg-surface text-ink hover:bg-hover"
                                         }`}
-                                        title="Add Friend"
+                                        title="Add friend"
                                     >
                                         {isSent ? (
-                                            <>
-                                                <Check className="w-3 h-3" />
-                                                <span>Sent</span>
-                                            </>
+                                            <span className="inline-flex items-center gap-1">
+                                                <Check className="h-3.5 w-3.5" />
+                                                Sent
+                                            </span>
                                         ) : (
-                                            <>
-                                                <UserPlus className="w-3 h-3" />
-                                                <span>Add</span>
-                                            </>
+                                            "Add friend"
                                         )}
                                     </button>
                                 </div>
                             );
                         })}
                     </div>
-                )}
-            </div>
+                </section>
+            )}
 
             {/* Friends List */}
-            <div className="card p-3.5">
-                <div className="flex items-center justify-between mb-2.5">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs uppercase tracking-wider flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-slate-500" />
+            <section className="rounded-2xl border border-line bg-surface p-4">
+                <div className="mb-3 flex items-center justify-between">
+                    <h3 className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                        <Users className="h-4 w-4 text-muted" />
                         Friends
                     </h3>
-                    <span className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold rounded-sm tabular-nums">
+                    <span className="rounded-full bg-subtle px-2 py-0.5 text-xs font-semibold leading-none text-muted tabular-nums">
                         {friends.length}
                     </span>
                 </div>
                 {friends.length === 0 ? (
-                    <p className="text-slate-400 text-xs text-center py-3">No friends yet.</p>
+                    <p className="py-1 text-sm text-muted">No friends yet.</p>
                 ) : (
-                    <div className="flex flex-col gap-0.5">
-                        {friends.map((friend) => (
-                            <div
-                                key={friend.userId}
-                                className="flex items-center justify-between gap-2 p-1.5 rounded-sm hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors group"
-                            >
+                    <div className="flex flex-col gap-1">
+                        {friends.map((friend) => {
+                            const displayName = getDisplayName(friend);
+                            return (
                                 <div
-                                    onClick={() => onSelectUser?.(friend.userId)}
-                                    className="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1"
+                                    key={friend.userId}
+                                    className="group flex items-center justify-between gap-2 py-1.5"
                                 >
-                                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden border border-slate-200 dark:border-slate-700">
-                                        {friend.profile ? (
-                                            <img
-                                                src={friend.profile}
-                                                alt={friend.username}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            friend.username?.[0]?.toUpperCase()
-                                        )}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate group-hover:underline flex items-center gap-1">
-                                            <span className="truncate">{friend.username}</span>
-                                            {friend.verified && <VerifiedBadge size="xs" />}
-                                        </p>
-                                        {friend.nickname && (
-                                            <p className="text-[11px] text-slate-400 truncate">{friend.nickname}</p>
-                                        )}
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelectUser?.(friend.userId)}
+                                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                                    >
+                                        <Avatar src={friend.profile} name={displayName} size="sm" />
+                                        <span className="min-w-0">
+                                            <span className="flex items-center gap-1 truncate text-sm font-semibold leading-[1.5] text-ink">
+                                                <span className="truncate">{displayName}</span>
+                                                {friend.verified && <VerifiedBadge size="xs" />}
+                                            </span>
+                                            {friend.nickname && !friend.nickname.includes("@") && (
+                                                <span className="block truncate text-xs text-muted">
+                                                    {friend.nickname}
+                                                </span>
+                                            )}
+                                        </span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFriendToRemove(friend)}
+                                        className="rounded-full p-2 text-muted opacity-100 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-rose-950/40"
+                                        title="Remove friend"
+                                        aria-label={`Remove ${displayName}`}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
                                 </div>
-                                <button
-                                    onClick={() => handleRemoveFriend(friend.userId)}
-                                    className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-1 transition-colors rounded-sm hover:bg-rose-50 dark:hover:bg-rose-950/50"
-                                    title="Remove Friend"
-                                    aria-label={`Remove ${friend.username}`}
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
-            </div>
+            </section>
+
+            <ConfirmDialog
+                open={!!friendToRemove}
+                title="Remove friend?"
+                message={
+                    friendToRemove
+                        ? `Remove ${getDisplayName(friendToRemove)} from your friends list? They won't be notified.`
+                        : ""
+                }
+                confirmLabel="Remove friend"
+                loading={loading}
+                onConfirm={() => {
+                    if (friendToRemove) handleRemoveFriend(friendToRemove.userId);
+                }}
+                onCancel={() => {
+                    if (!loading) setFriendToRemove(null);
+                }}
+            />
         </div>
     );
 };

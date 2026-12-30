@@ -195,14 +195,14 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 sm:items-center sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Create story"
         >
             <div className="absolute inset-0" onClick={() => !saving && onClose()} />
 
-            <div className="relative z-10 w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92dvh]">
+            <div className="relative z-10 flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-xl border border-line bg-surface sm:rounded-xl">
                 {/* Header */}
                 <div className="px-5 py-3.5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                     <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -275,7 +275,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                         <X size={14} />
                                     </button>
                                     {caption && (
-                                        <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/75 to-transparent">
+                                        <div className="absolute inset-x-0 bottom-0 p-3 bg-black/60">
                                             <p className="text-white text-sm text-center font-medium">
                                                 {caption}
                                             </p>
@@ -323,7 +323,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                     placeholder="Type your story..."
                                     rows={4}
                                     autoFocus
-                                    className="w-full bg-transparent text-white placeholder:text-white/60 text-center text-xl font-semibold resize-none outline-none leading-snug"
+                                    className="w-full bg-transparent text-white placeholder:text-white/60 text-center text-xl font-semibold resize-none outline-none leading-normal"
                                 />
                             </div>
 
@@ -356,7 +356,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                                     Background audio
                                 </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
                                     Browse music from YouTube
                                 </p>
                             </div>
@@ -378,11 +378,11 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                 >
                                     <Trash2 size={13} />
                                 </button>
-                                <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/85 to-transparent">
-                                    <p className="text-xs font-semibold text-white line-clamp-2 leading-snug">
+                                <div className="absolute inset-x-0 bottom-0 p-2.5 bg-black/60">
+                                    <p className="text-xs font-semibold text-white line-clamp-2 leading-normal">
                                         {selectedVideo.title}
                                     </p>
-                                    <p className="text-[11px] text-white/70 truncate mt-0.5">
+                                    <p className="text-xs text-white/70 truncate mt-0.5">
                                         {selectedVideo.channelTitle} · YouTube
                                     </p>
                                 </div>
@@ -418,7 +418,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                             type="button"
                                             disabled={saving}
                                             onClick={() => setYoutubeQuery(preset)}
-                                            className="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
+                                            className="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
                                         >
                                             {preset}
                                         </button>
@@ -426,7 +426,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                 </div>
 
                                 {youtubeError && (
-                                    <p className="text-[11px] text-rose-500 leading-relaxed">
+                                    <p className="text-xs text-rose-500 leading-relaxed">
                                         {youtubeError}
                                     </p>
                                 )}
@@ -453,10 +453,10 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                                         className="w-16 h-11 rounded-lg object-cover bg-slate-200 dark:bg-slate-800 shrink-0"
                                                     />
                                                     <span className="min-w-0 flex-1">
-                                                        <span className="block text-xs font-medium text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">
+                                                        <span className="block text-xs font-medium text-slate-800 dark:text-slate-100 line-clamp-2 leading-normal">
                                                             {video.title}
                                                         </span>
-                                                        <span className="block text-[11px] text-slate-400 truncate mt-0.5">
+                                                        <span className="block text-xs text-slate-400 truncate mt-0.5">
                                                             {video.channelTitle}
                                                         </span>
                                                     </span>
@@ -467,7 +467,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                                 )}
 
                                 {!youtubeQuery.trim() && !youtubeError && (
-                                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                                    <p className="text-xs text-slate-400 dark:text-slate-500">
                                         Search YouTube or pick a mood to find background music.
                                     </p>
                                 )}

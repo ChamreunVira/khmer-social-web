@@ -1,29 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { friendService } from "../service/friendService";
+import { postService } from "../service/PostService";
 import type { PostResponse } from "../types/post";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import BottomNav from "../components/BottomNav";
 import PostCard from "../components/PostCard";
+import Avatar from "../components/Avatar";
 import { useAppContext } from "../context/appContext";
-import PostModelPost from "../components/PostModel";
+import CreatePostModal from "../components/CreatePostModal";
 import Friends from "../components/Friends";
 import UserProfileModal from "../components/ProfileModal";
 import StoriesBar from "../components/StoriesBar";
 import { useNavigate } from "react-router-dom";
-import {
-    ImagePlus,
-    Inbox,
-    RefreshCw,
-    Search,
-    Users,
-    X,
-} from "lucide-react";
+import { ImagePlus, Inbox, Search, Users, X } from "lucide-react";
+import { toast } from "react-toastify";
 import { invalidateFeed, removeCachedPost } from "../lib/postCache";
 import PostSkeleton from "../components/PostSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useInfinitePosts } from "../hooks/useInfinitePosts";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
+import { getApiErrorMessage } from "../lib/apiError";
+import { getDisplayName } from "../lib/format";
 import {
     DEFAULT_DESCRIPTION,
     DEFAULT_IMAGE_ALT,
@@ -37,12 +36,20 @@ type FeedTab = "all" | "friends" | "popular" | "media";
 
 const FEED_PAGE_SIZE = 10;
 
+const isAppleDevice =
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+const SEARCH_SHORTCUT = isAppleDevice ? "⌘K" : "Ctrl K";
+
 const Home = () => {
     const [friends, setFriends] = useState<FriendResponse[]>([]);
     const [pending, setPending] = useState<FriendSenderResponse[]>([]);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [isFriendsOpen, setIsFriendsOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<FeedTab>("all");
+    const [composerFocused, setComposerFocused] = useState(false);
+    const [composerText, setComposerText] = useState("");
+    const [posting, setPosting] = useState(false);
 
     const searchInputRef = useRef<HTMLInputElement>(null);
     const {
@@ -121,30 +128,56 @@ const Home = () => {
         onIntersect: handleLoadMore,
     });
 
-    const handleRefresh = useCallback(() => {
-        invalidateFeed();
-        void reload();
-    }, [reload]);
+    const handleTabChange = useCallback(
+        (tab: FeedTab) => {
+            if (tab === activeTab) return;
+            setActiveTab(tab);
+            void reload();
+        },
+        [activeTab, reload]
+    );
 
-    const handleTabChange = useCallback((tab: FeedTab) => {
-        if (tab === activeTab) return;
-        setActiveTab(tab);
-        void reload();
-    }, [activeTab, reload]);
+    const handlePostDeleted = useCallback(
+        (postId: number) => {
+            removeCachedPost(postId);
+            removePost(postId);
+        },
+        [removePost]
+    );
 
-    const handlePostDeleted = useCallback((postId: number) => {
-        removeCachedPost(postId);
-        removePost(postId);
-    }, [removePost]);
-
-    const handlePostUpdated = useCallback((postId: number, changes: Partial<PostResponse>) => {
-        updatePost(postId, changes);
-    }, [updatePost]);
+    const handlePostUpdated = useCallback(
+        (postId: number, changes: Partial<PostResponse>) => {
+            updatePost(postId, changes);
+        },
+        [updatePost]
+    );
 
     const handlePostCreated = useCallback(() => {
         invalidateFeed();
         void reload();
     }, [reload]);
+
+    const handleComposerSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const text = composerText.trim();
+        if (!text || posting) return;
+        try {
+            setPosting(true);
+            const form = new FormData();
+            form.append("title", text.slice(0, 120));
+            form.append("content", text.length > 120 ? text : "");
+            const response = await postService.create(form);
+            if (!response.success) throw new Error(response.message || "Failed to publish post.");
+            setComposerText("");
+            setComposerFocused(false);
+            toast.success("Post published!");
+            handlePostCreated();
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed to publish post."));
+        } finally {
+            setPosting(false);
+        }
+    };
 
     const friendUserIds = useMemo(() => friends.map((f) => f.userId), [friends]);
     const pendingSenderIds = useMemo(() => pending.map((p) => p.sender.userId), [pending]);
@@ -178,126 +211,115 @@ const Home = () => {
     ];
 
     return (
-        <main className="min-h-screen w-full bg-white dark:bg-slate-950">
-            {/* Compact Mobile Header (desktop uses left rail) */}
-            <Navbar onOpenFriends={() => setIsFriendsOpen(true)} className="lg:hidden" />
+        <main className="min-h-screen w-full bg-page pb-16 md:pb-0">
+            {/* Mobile top bar (tablet and desktop use the left nav) */}
+            <Navbar onOpenFriends={() => setIsFriendsOpen(true)} className="md:hidden" />
 
-            <div className="max-w-[1320px] mx-auto flex justify-center min-h-screen">
-                {/* Left Navigation Rail */}
-                <aside className="hidden lg:block w-60 xl:w-64 sticky top-0 h-screen shrink-0">
-                    <Sidebar />
+            <div className="mx-auto flex min-h-screen w-full max-w-[1230px] justify-center">
+                {/* Left Navigation Rail: icon-only 768–1199, full 1200+ */}
+                <aside className="sticky top-0 hidden h-screen w-[72px] shrink-0 border-r border-line md:block desk:w-[260px]">
+                    <Sidebar
+                        onOpenFriends={() => setIsFriendsOpen(true)}
+                        onOpenPost={() => setIsPostModelOpen?.(true)}
+                    />
                 </aside>
 
-                {/* Center Feed Stream (hairline framed) */}
-                <section className="flex-1 max-w-[660px] min-w-0 lg:border-x border-slate-200 dark:border-slate-800 min-h-screen flex flex-col">
-                    {/* Sticky Underline Tab Bar */}
-                    <div className="sticky top-14 lg:top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 flex items-center">
-                        <div className="flex flex-1 overflow-x-auto custom-scrollbar">
-                            {tabs.map((tab) => {
-                                const isActive = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => handleTabChange(tab.id)}
-                                        className={`relative flex-1 min-w-[78px] py-3.5 text-sm font-medium transition-colors whitespace-nowrap hover:bg-slate-50 dark:hover:bg-slate-900 ${
-                                            isActive
-                                                ? "text-slate-900 dark:text-white font-semibold"
-                                                : "text-slate-500 dark:text-slate-400"
-                                        }`}
-                                    >
-                                        {tab.label}
-                                        {isActive && (
-                                            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-14 h-[3px] bg-indigo-600 rounded-t-sm" />
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <button
-                            type="button"
-                            disabled={isInitialLoading || isLoadingMore}
-                            onClick={handleRefresh}
-                            className="shrink-0 px-3 py-3 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
-                            title="Refresh feed"
-                            aria-label="Refresh feed"
-                        >
-                            <RefreshCw size={15} className={isInitialLoading ? "animate-spin" : ""} />
-                        </button>
+                {/* Center Feed */}
+                <section className="flex min-h-screen w-full max-w-[640px] flex-1 min-w-0 flex-col">
+                    {/* Sticky Tabs: equal width */}
+                    <div className="sticky top-0 z-30 grid grid-cols-4 border-b border-line bg-page/95 backdrop-blur-sm">
+                        {tabs.map((tab) => {
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => handleTabChange(tab.id)}
+                                    aria-current={isActive ? "page" : undefined}
+                                    className={`relative min-h-13 px-2 py-3 text-center text-[15px] transition-colors ${
+                                        isActive
+                                            ? "font-semibold text-ink"
+                                            : "font-medium text-muted hover:text-ink"
+                                    }`}
+                                >
+                                    {tab.label}
+                                    {isActive && (
+                                        <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-full bg-[var(--brand)]" />
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Stories above composer */}
+                    <div className="px-4 sm:px-6">
+                        <StoriesBar />
                     </div>
 
                     {/* Inline Composer */}
-                    <div className="px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                    <div className="border-b border-line px-4 py-4 sm:px-6">
                         <div className="flex items-start gap-3">
                             <button
                                 type="button"
                                 onClick={() => navigate(profileRoute)}
-                                className="shrink-0 mt-0.5"
+                                className="mt-0.5 shrink-0 rounded-full"
                                 aria-label="Go to profile"
                             >
-                                {userProfile?.profile ? (
-                                    <img
-                                        src={userProfile.profile}
-                                        alt={userProfile.username}
-                                        className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700"
-                                    />
-                                ) : (
-                                    <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center font-semibold text-xs border border-slate-200 dark:border-slate-700">
-                                        {userProfile?.username?.[0]?.toUpperCase() || "U"}
-                                    </div>
-                                )}
+                                <Avatar
+                                    src={userProfile?.profile}
+                                    name={getDisplayName(userProfile)}
+                                    size="post"
+                                />
                             </button>
 
-                            <div className="flex-1 min-w-0 space-y-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsPostModelOpen?.(true)}
-                                    className="w-full text-left py-2 text-[15px] text-slate-400 hover:text-slate-500 dark:hover:text-slate-300 transition-colors"
-                                >
-                                    What's happening{userProfile?.username ? `, ${userProfile.username.split(" ")[0]}` : ""}?
-                                </button>
+                            <form onSubmit={handleComposerSubmit} className="min-w-0 flex-1 space-y-2.5">
+                                <textarea
+                                    value={composerText}
+                                    onChange={(e) => setComposerText(e.target.value)}
+                                    onFocus={() => setComposerFocused(true)}
+                                    onBlur={() => setComposerFocused(false)}
+                                    rows={composerFocused || composerText ? 3 : 1}
+                                    maxLength={2000}
+                                    placeholder={`What's happening${
+                                        userProfile?.username ? `, ${getDisplayName(userProfile).split(" ")[0]}` : ""
+                                    }?`}
+                                    aria-label="Create a post"
+                                    className="w-full resize-none border-0 bg-transparent px-0 py-2 text-[18px] leading-[1.6] text-ink placeholder:text-muted focus:outline-none"
+                                />
 
-                                <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                                <div className="flex items-center justify-between gap-2">
                                     <button
                                         type="button"
                                         onClick={() => setIsPostModelOpen?.(true)}
-                                        className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 px-2.5 py-1.5 -ml-2 rounded-md transition-colors"
+                                        className="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-brand transition-colors hover:bg-brand-soft"
+                                        title="Add media"
+                                        aria-label="Add media"
                                     >
-                                        <ImagePlus size={16} />
-                                        <span>Add media</span>
+                                        <ImagePlus size={20} strokeWidth={1.75} />
                                     </button>
                                     <button
-                                        type="button"
-                                        onClick={() => setIsPostModelOpen?.(true)}
-                                        className="btn px-4 py-1.5 text-xs font-semibold"
+                                        type="submit"
+                                        disabled={!composerText.trim() || posting}
+                                        className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--brand)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:cursor-not-allowed disabled:opacity-45 dark:text-slate-950"
                                     >
-                                        Post
+                                        {posting ? "Posting..." : "Post"}
                                     </button>
                                 </div>
-                            </div>
+                            </form>
                         </div>
                     </div>
 
-                    {/* Mobile Stories */}
-                    <div className="xl:hidden px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800">
-                        <StoriesBar />
-                    </div>
-
                     {/* Feed Stream */}
-                    <div className="flex-1 flex flex-col">
+                    <div className="flex flex-1 flex-col">
                         {isInitialLoading ? (
                             <PostSkeleton count={2} />
                         ) : initialError ? (
-                            <div className="text-center py-20 px-6" role="alert">
-                                <div className="w-10 h-10 rounded-md bg-rose-50 dark:bg-rose-950/50 text-rose-500 flex items-center justify-center mx-auto mb-3 border border-rose-100 dark:border-rose-900">
+                            <div className="px-6 py-20 text-center" role="alert">
+                                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-muted">
                                     <Inbox size={18} />
                                 </div>
-                                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                                    Unable to load posts
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    {initialError}
-                                </p>
+                                <h3 className="text-sm font-semibold text-ink">Unable to load posts</h3>
+                                <p className="mt-1 text-xs text-muted">{initialError}</p>
                                 <button
                                     type="button"
                                     onClick={() => void reload()}
@@ -314,18 +336,23 @@ const Home = () => {
                                     {...post}
                                     currentUserProfile={userProfile}
                                     currentUserId={userProfile?.id}
-                                    isFriend={!!post.author?.userId && friendUserIds.includes(post.author.userId)}
-                                    isPending={!!post.author?.userId && pendingSenderIds.includes(post.author.userId)}
+                                    isFriend={
+                                        !!post.author?.userId && friendUserIds.includes(post.author.userId)
+                                    }
+                                    isPending={
+                                        !!post.author?.userId &&
+                                        pendingSenderIds.includes(post.author.userId)
+                                    }
                                     onDeleted={handlePostDeleted}
                                     onUpdated={handlePostUpdated}
                                 />
                             ))
                         ) : (
-                            <div className="text-center py-20 px-6">
-                                <div className="w-10 h-10 rounded-md bg-slate-100 dark:bg-slate-900 text-slate-400 flex items-center justify-center mx-auto mb-3 border border-slate-200 dark:border-slate-800">
+                            <div className="px-6 py-20 text-center">
+                                <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-subtle text-muted">
                                     <Inbox size={18} />
                                 </div>
-                                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                                <h3 className="text-sm font-semibold text-ink">
                                     {searchQuery.trim()
                                         ? `No results for "${searchQuery.trim()}"`
                                         : activeTab === "friends"
@@ -334,7 +361,7 @@ const Home = () => {
                                         ? "No media posts yet"
                                         : "No posts yet"}
                                 </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                <p className="mt-1 text-xs text-muted">
                                     {activeTab !== "all"
                                         ? "Switch back to For you to see all posts."
                                         : "Be the first to start a conversation."}
@@ -355,7 +382,7 @@ const Home = () => {
                                 {isLoadingMore ? (
                                     <PostSkeleton />
                                 ) : loadMoreError ? (
-                                    <div className="px-4 sm:px-5 text-center" role="alert">
+                                    <div className="px-4 text-center sm:px-5" role="alert">
                                         <p className="text-xs text-rose-500">{loadMoreError}</p>
                                         <button
                                             type="button"
@@ -370,85 +397,81 @@ const Home = () => {
                                 )}
                             </div>
                         ) : posts.length > 0 && !isInitialLoading && !initialError ? (
-                            <p className="py-5 text-center text-xs text-slate-400 dark:text-slate-500">
-                                You&apos;re all caught up.
-                            </p>
+                            <p className="py-5 text-center text-xs text-muted">You&apos;re all caught up.</p>
                         ) : null}
                     </div>
                 </section>
 
-                {/* Right Discovery Rail */}
-                <aside className="hidden xl:flex w-80 flex-col gap-4 py-4 px-5 sticky top-0 h-screen overflow-y-auto custom-scrollbar shrink-0">
-                    {/* Search */}
+                {/* Right Discovery Column: 1200+ only */}
+                <aside className="sticky top-0 hidden h-screen w-[330px] shrink-0 overflow-y-auto border-l border-line px-5 py-4 custom-scrollbar desk:block">
                     <div className="relative">
                         <Search
-                            size={15}
-                            className="text-slate-400 absolute top-1/2 left-3 -translate-y-1/2 pointer-events-none"
+                            size={17}
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
                         />
                         <input
                             ref={searchInputRef}
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full h-9 pl-9 pr-12 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-400 outline-none transition-colors"
+                            className="h-11 w-full rounded-full border border-transparent bg-subtle pl-10 pr-16 text-sm text-ink placeholder:text-muted focus:border-line focus:bg-surface focus:outline-none"
                             placeholder="Search posts..."
+                            aria-label="Search posts"
                         />
                         {searchQuery ? (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery("")}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted hover:bg-hover hover:text-ink"
                                 aria-label="Clear search"
                             >
-                                <X size={14} />
+                                <X size={15} />
                             </button>
                         ) : (
-                            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-sm pointer-events-none">
-                                ⌘K
+                            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted">
+                                {SEARCH_SHORTCUT}
                             </kbd>
                         )}
                     </div>
 
-                    {/* Stories Module */}
-                    <StoriesBar />
+                    <div className="mt-5">
+                        <Friends onSelectUser={(id) => setSelectedUserId(id)} />
+                    </div>
 
-                    {/* Friends / People Module */}
-                    <Friends onSelectUser={(id) => setSelectedUserId(id)} />
-
-                    <p className="text-[11px] text-slate-400 px-1 pb-4">
-                        khsocial &middot; &copy; 2026
+                    <p className="px-2 py-5 text-xs text-muted">
+                        khsocial &middot; &copy; {new Date().getFullYear()}
                     </p>
                 </aside>
             </div>
 
-            {isPostModelOpen && (
-                <PostModelPost onPostCreated={handlePostCreated} />
-            )}
+            <BottomNav />
+
+            {isPostModelOpen && <CreatePostModal onPostCreated={handlePostCreated} />}
 
             {isFriendsOpen && (
                 <div
-                    className="fixed inset-0 z-50 flex items-end bg-slate-950/50 xl:hidden sm:items-center sm:justify-center"
+                    className="fixed inset-0 z-50 flex items-end bg-slate-950/50 sm:items-center sm:justify-center sm:p-4"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="friends-drawer-title"
                     onClick={() => setIsFriendsOpen(false)}
                 >
                     <div
-                        className="max-h-[88dvh] w-full overflow-y-auto bg-white dark:bg-slate-950 border-t sm:border border-slate-200 dark:border-slate-800 p-4 sm:max-h-[80vh] sm:max-w-lg sm:rounded-md custom-scrollbar"
+                        className="max-h-[88dvh] w-full overflow-y-auto rounded-t-xl border-t border-line bg-surface p-4 sm:max-h-[80vh] sm:max-w-lg sm:rounded-xl sm:border custom-scrollbar"
                         onClick={(event) => event.stopPropagation()}
                     >
                         <div className="mb-3 flex items-center justify-between px-1">
                             <h2
                                 id="friends-drawer-title"
-                                className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2"
+                                className="flex items-center gap-2 text-[15px] font-semibold text-ink"
                             >
-                                <Users size={16} className="text-slate-500" />
+                                <Users size={17} className="text-muted" />
                                 People
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => setIsFriendsOpen(false)}
-                                className="rounded-sm p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                className="rounded-md p-2 text-muted hover:bg-hover hover:text-ink"
                                 aria-label="Close friends"
                             >
                                 <X className="h-4 w-4" />

@@ -118,7 +118,7 @@ const PostDetail = () => {
     });
 
     return (
-        <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
+        <main className="min-h-screen bg-page">
             <Navbar />
             <section className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
                 <Link

@@ -52,10 +52,10 @@ const EditPostModal: React.FC<EditPostModalProps> = ({
     };
 
     return (
-        <section className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 backdrop-blur-sm p-4">
+        <section className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4">
             <div
                 ref={modalRef}
-                className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden"
+                className="w-full max-w-xl overflow-hidden rounded-md border border-line bg-surface"
             >
                 <div className="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">Edit Post</h2>
@@ -81,7 +81,7 @@ const EditPostModal: React.FC<EditPostModalProps> = ({
                                 value={title}
                                 onChange={(e) => setTitle(e.target.value)}
                                 placeholder="Post title..."
-                                className="w-full px-3.5 py-2.5 text-base font-semibold placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 outline-none text-slate-900 dark:text-white transition-all"
+                                className="w-full px-3.5 py-2.5 text-base font-semibold placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-0 focus:ring-indigo-500/10 outline-none text-slate-900 dark:text-white transition-all"
                             />
                         </div>
 
@@ -94,7 +94,7 @@ const EditPostModal: React.FC<EditPostModalProps> = ({
                                 onChange={(e) => setContent(e.target.value)}
                                 placeholder="Write your post content..."
                                 rows={6}
-                                className="w-full p-3.5 resize-none text-sm leading-relaxed text-slate-700 dark:text-slate-200 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all"
+                                className="w-full p-3.5 resize-none text-sm leading-relaxed text-slate-700 dark:text-slate-200 placeholder:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-md bg-slate-50/70 dark:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-0 focus:ring-indigo-500/10 outline-none transition-all"
                             />
                         </div>
                     </div>

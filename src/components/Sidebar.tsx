@@ -1,201 +1,143 @@
-import {
-    Bookmark,
-    Home,
-    LogOut,
-    Moon,
-    Plus,
-    Settings,
-    Sun,
-    User,
-} from "lucide-react";
-import type React from "react";
-import { type ReactElement, useContext } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Bookmark, Feather, Home, Settings, User, Users } from "lucide-react";
+import type { ComponentType } from "react";
+import { useContext } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { AppContextProvider } from "../context/appContext";
 import BrandLogo from "./BrandLogo";
-import VerifiedBadge from "./VerifiedBadge";
-import { removeToken } from "../utils/tokenManager";
-import { atuhService } from "../service/authService";
+import AccountMenu from "./AccountMenu";
 
 type NavItem = {
-    icon: ReactElement;
+    icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; stroke?: string; className?: string }>;
     title: string;
     path: string;
     badge?: number;
+    knockoutStroke?: boolean;
 };
 
-const Sidebar: React.FC = () => {
+interface SidebarProps {
+    onOpenFriends?: () => void;
+    onOpenPost?: () => void;
+}
+
+const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
     const location = useLocation();
-    const navigate = useNavigate();
     const context = useContext(AppContextProvider);
     const userProfile = context?.userProfile ?? null;
-    const isLoggedIn = context?.isLoggedIn ?? false;
     const savedCount = context?.savedPostIds?.length ?? 0;
-    const theme = context?.theme ?? "light";
-    const toggleTheme = context?.toggleTheme;
     const setIsPostModelOpen = context?.setIsPostModelOpen;
-    const setIsLoggedIn = context?.setIsLoggedIn;
-    const setUserProfile = context?.setUserProfile;
 
     const nickname = userProfile?.nickname;
     const profilePath = nickname ? `/${nickname.replace(/^@/, "")}` : "/profile/edit";
 
     const items: NavItem[] = [
+        { icon: Home, title: "Home", path: "/", knockoutStroke: true },
         {
-            icon: <Home size={19} />,
-            title: "Home",
-            path: "/",
-        },
-        {
-            icon: <Bookmark size={19} />,
+            icon: Bookmark,
             title: "Saved",
             path: "/saved",
             badge: savedCount > 0 ? savedCount : undefined,
         },
-        {
-            icon: <User size={19} />,
-            title: "Profile",
-            path: profilePath,
-        },
-        {
-            icon: <Settings size={19} />,
-            title: "Settings",
-            path: "/profile/edit",
-        },
+        { icon: User, title: "Profile", path: profilePath },
+        { icon: Settings, title: "Settings", path: "/profile/edit", knockoutStroke: true },
     ];
 
-    const handleLogout = async () => {
-        try {
-            await atuhService.logout();
-        } catch (e) {
-            console.error("Logout error:", e);
-        } finally {
-            removeToken();
-            setIsLoggedIn?.(false);
-            setUserProfile?.(null);
-            navigate("/login");
+    const handlePostClick = () => {
+        if (onOpenPost) {
+            onOpenPost();
+        } else {
+            setIsPostModelOpen?.(true);
         }
     };
 
     return (
-        <div className="flex flex-col justify-between h-full py-5 px-3">
-            <div className="flex flex-col gap-6">
-                {/* Brand */}
-                <Link to="/" className="px-2.5 w-fit">
-                    <BrandLogo size="md" />
-                </Link>
+        <div className="flex h-full flex-col justify-between gap-6 py-4 md:px-2 desk:px-4">
+            <div className="flex flex-col gap-5">
+                <div className="flex justify-center desk:justify-start desk:px-3">
+                    <Link to="/" aria-label="khsocial home" className="sidebar-compact-inline">
+                        <BrandLogo size="sm" showText={false} />
+                    </Link>
+                    <Link to="/" className="sidebar-desktop-inline">
+                        <BrandLogo size="md" />
+                    </Link>
+                </div>
 
-                {/* Primary Nav */}
-                <nav className="flex flex-col gap-1" aria-label="Main navigation">
+                <nav className="flex flex-col items-center gap-1 desk:items-start" aria-label="Main navigation">
                     {items.map((item) => {
+                        const Icon = item.icon;
                         const isActive = location.pathname === item.path;
                         return (
                             <Link
                                 key={item.title}
                                 to={item.path}
-                                className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-md text-[15px] transition-colors ${
+                                title={item.title}
+                                aria-current={isActive ? "page" : undefined}
+                                className={`relative flex h-[52px] w-[52px] items-center justify-center gap-3.5 rounded-full text-[18px] leading-tight transition-colors desk:w-fit desk:justify-start desk:px-4 ${
                                     isActive
-                                        ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold"
-                                        : "text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-900"
+                                        ? "bg-subtle font-bold text-ink"
+                                        : "font-normal text-ink hover:bg-hover"
                                 }`}
                             >
-                                <span className="flex items-center gap-3">
-                                    <span
-                                        className={
-                                            isActive
-                                                ? "text-indigo-600 dark:text-indigo-400"
-                                                : "text-slate-500 dark:text-slate-400"
-                                        }
-                                    >
-                                        {item.icon}
-                                    </span>
-                                    <span>{item.title}</span>
-                                </span>
+                                <Icon
+                                    size={24}
+                                    strokeWidth={isActive ? 1.8 : 1.75}
+                                    fill={isActive ? "currentColor" : "none"}
+                                    stroke={isActive && item.knockoutStroke ? "var(--bg-subtle)" : "currentColor"}
+                                    className="shrink-0"
+                                />
+                                <span className="sidebar-desktop-inline">{item.title}</span>
                                 {item.badge !== undefined && (
-                                    <span className="px-1.5 py-0.5 text-[11px] font-semibold rounded-sm bg-indigo-100 dark:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 tabular-nums">
+                                    <span
+                                        className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums desk:static desk:ml-1 ${
+                                            isActive
+                                                ? "bg-page text-ink"
+                                                : "bg-subtle text-muted"
+                                        }`}
+                                    >
                                         {item.badge}
                                     </span>
                                 )}
                             </Link>
                         );
                     })}
-
-                    <button
-                        type="button"
-                        onClick={toggleTheme}
-                        className="flex items-center gap-3 px-3 py-2.5 rounded-md text-[15px] font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors text-left"
-                    >
-                        <span className="text-slate-500 dark:text-slate-400">
-                            {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
-                        </span>
-                        <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-                    </button>
+                    {onOpenFriends && (
+                        <button
+                            type="button"
+                            onClick={onOpenFriends}
+                            title="People"
+                            className="sidebar-compact-only h-[52px] w-[52px] items-center justify-center rounded-full text-ink transition-colors hover:bg-hover"
+                            aria-label="Open people"
+                        >
+                            <Users size={24} strokeWidth={1.75} />
+                        </button>
+                    )}
                 </nav>
 
-                {/* Primary Post CTA */}
-                {isLoggedIn && (
+                <div className="flex justify-center desk:block desk:pt-1">
                     <button
                         type="button"
-                        onClick={() => setIsPostModelOpen?.(true)}
-                        className="btn w-full py-2.5 text-sm font-semibold gap-2"
+                        onClick={handlePostClick}
+                        title="Post"
+                        aria-label="Create post"
+                        className="sidebar-compact-only h-12 w-12 items-center justify-center rounded-full bg-[var(--brand)] text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
                     >
-                        <Plus size={16} strokeWidth={2.5} />
-                        <span>New Post</span>
+                        <Feather size={22} />
                     </button>
-                )}
-            </div>
-
-            {/* Bottom Account Slot */}
-            {userProfile && isLoggedIn ? (
-                <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 px-1">
-                    <Link
-                        to={profilePath}
-                        className="flex items-center gap-2.5 min-w-0 flex-1 group"
-                    >
-                        {userProfile.profile ? (
-                            <img
-                                src={userProfile.profile}
-                                alt={userProfile.username}
-                                className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                            />
-                        ) : (
-                            <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center font-semibold text-xs border border-slate-200 dark:border-slate-700 shrink-0">
-                                {userProfile.username?.[0]?.toUpperCase() || "U"}
-                            </div>
-                        )}
-                        <div className="min-w-0 leading-tight">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:underline flex items-center gap-1">
-                                <span className="truncate">{userProfile.username}</span>
-                                {userProfile.verified && <VerifiedBadge size="xs" />}
-                            </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                {userProfile.nickname || userProfile.email}
-                            </p>
-                        </div>
-                    </Link>
-
                     <button
                         type="button"
-                        onClick={handleLogout}
-                        className="p-2 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors shrink-0"
-                        title="Sign out"
-                        aria-label="Sign out"
+                        onClick={handlePostClick}
+                        className="sidebar-desktop-inline h-12 w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[16px] font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
                     >
-                        <LogOut size={16} />
+                        Post
                     </button>
                 </div>
-            ) : (
-                <Link
-                    to="/login"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors"
-                >
-                    <User size={18} className="text-slate-500" />
-                    <div className="leading-tight">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">Sign in</p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">Join the conversation</p>
-                    </div>
-                </Link>
-            )}
+            </div>
+
+            <div className="sidebar-compact-only justify-center border-t border-line pt-3">
+                <AccountMenu variant="sidebar" compact />
+            </div>
+            <div className="sidebar-desktop-only border-t border-line pt-3">
+                <AccountMenu variant="sidebar" />
+            </div>
         </div>
     );
 };

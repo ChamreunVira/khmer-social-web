@@ -7,13 +7,16 @@ import {
     Grid3X3,
     Image as ImageIcon,
     Inbox,
-    Mail,
     MapPin,
     Pencil,
     Phone,
+    RotateCcw,
     User,
     UserCheck,
     UserPlus,
+    X,
+    ZoomIn,
+    ZoomOut,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import type { ProfileResponse } from "../types/auth";
@@ -26,6 +29,8 @@ import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
 import PostMediaGallery from "../components/PostMediaGallery";
 import VerifiedBadge from "../components/VerifiedBadge";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { getDisplayName, getHandle } from "../lib/format";
 import { removeCachedPost } from "../lib/postCache";
 import {
     absoluteUrl,
@@ -50,7 +55,37 @@ const ProfileDetail = () => {
     const [isFriend, setIsFriend] = useState<boolean>(false);
     const [isPending, setIsPending] = useState<boolean>(false);
     const [actionLoading, setActionLoading] = useState<boolean>(false);
+    const [confirmRemove, setConfirmRemove] = useState<boolean>(false);
     const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
+    const [avatarOpen, setAvatarOpen] = useState<boolean>(false);
+    const [avatarZoom, setAvatarZoom] = useState<number>(1);
+
+    const closeAvatarLightbox = () => {
+        setAvatarOpen(false);
+        setAvatarZoom(1);
+    };
+
+    useEffect(() => {
+        if (!avatarOpen) return;
+
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") closeAvatarLightbox();
+            if (e.key === "+" || e.key === "=")
+                setAvatarZoom((z) => Math.min(3, Number((z + 0.5).toFixed(1))));
+            if (e.key === "-")
+                setAvatarZoom((z) => Math.max(0.5, Number((z - 0.5).toFixed(1))));
+            if (e.key === "0") setAvatarZoom(1);
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, [avatarOpen]);
 
     const normalizedParam = nickname?.replace(/^@/, "").toLowerCase();
     const normalizedCurrent = currentUser?.nickname?.replace(/^@/, "").toLowerCase();
@@ -126,6 +161,7 @@ const ProfileDetail = () => {
             await friendService.deleteFriend(profileData.id);
             toast.info("Friend removed");
             setIsFriend(false);
+            setConfirmRemove(false);
         } catch (e: any) {
             toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to remove friend");
         } finally {
@@ -185,7 +221,7 @@ const ProfileDetail = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+            <div className="min-h-screen bg-page">
                 <Navbar />
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 animate-pulse space-y-5">
                     <div className="card overflow-hidden">
@@ -203,7 +239,7 @@ const ProfileDetail = () => {
 
     if (notFound || !profileData) {
         return (
-            <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+            <div className="min-h-screen bg-page">
                 <Navbar />
                 <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
                     <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
@@ -229,10 +265,12 @@ const ProfileDetail = () => {
     }
 
     const user = profileData;
-    const hasDetails = Boolean(user.email || user.phone || user.dob || user.gender || user.address);
+    const userDisplayName = getDisplayName(user);
+    const userHandle = getHandle(user);
+    const hasDetails = Boolean(user.phone || user.dob || user.gender || user.address);
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="min-h-screen bg-page">
             <Navbar />
 
             <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 pb-14 space-y-5">
@@ -254,14 +292,24 @@ const ProfileDetail = () => {
                         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-14 mb-4 gap-3">
                             <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 ring-4 ring-white dark:ring-slate-900 shadow-md shrink-0">
                                 {user.profile ? (
-                                    <img
-                                        src={user.profile}
-                                        alt={user.username}
-                                        className="w-full h-full object-cover"
-                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAvatarZoom(1);
+                                            setAvatarOpen(true);
+                                        }}
+                                        className="group relative w-full h-full cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                        aria-label={`Zoom ${userDisplayName}'s profile photo`}
+                                    >
+                                        <img
+                                            src={user.profile}
+                                            alt={userDisplayName}
+                                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                        />
+                                    </button>
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center text-slate-500 dark:text-slate-300 text-3xl font-bold">
-                                        {user.username?.[0]?.toUpperCase() || "U"}
+                                        {userDisplayName[0]?.toUpperCase() || "U"}
                                     </div>
                                 )}
                             </div>
@@ -279,7 +327,7 @@ const ProfileDetail = () => {
                                     <button
                                         type="button"
                                         disabled={actionLoading}
-                                        onClick={handleRemoveFriend}
+                                        onClick={() => setConfirmRemove(true)}
                                         className="btn-secondary text-sm gap-2 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                                     >
                                         <UserCheck className="w-4 h-4 text-emerald-500" /> Friends
@@ -302,13 +350,13 @@ const ProfileDetail = () => {
                         </div>
 
                         <div className="space-y-1">
-                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight flex items-center gap-1.5">
-                                <span>{user.username}</span>
+                            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-normal flex items-center gap-1.5">
+                                <span>{userDisplayName}</span>
                                 {user.verified && <VerifiedBadge size="md" />}
                             </h1>
-                            {user.nickname && (
-                                <p className="text-sm text-slate-500 dark:text-slate-400">
-                                    {user.nickname}
+                            {userHandle && (
+                                <p className="text-sm text-muted">
+                                    {userHandle}
                                 </p>
                             )}
                             {user.bio && (
@@ -384,12 +432,6 @@ const ProfileDetail = () => {
                             </h2>
                             {hasDetails ? (
                                 <ul className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
-                                    {user.email && (
-                                        <li className="flex items-center gap-2.5 min-w-0">
-                                            <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                                            <span className="truncate">{user.email}</span>
-                                        </li>
-                                    )}
                                     {user.phone && (
                                         <li className="flex items-center gap-2.5">
                                             <Phone className="w-4 h-4 text-slate-400 shrink-0" />
@@ -493,6 +535,105 @@ const ProfileDetail = () => {
                     </section>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={confirmRemove}
+                title="Remove friend?"
+                message={`Remove ${userDisplayName} from your friends list? They won't be notified.`}
+                confirmLabel="Remove friend"
+                loading={actionLoading}
+                onConfirm={handleRemoveFriend}
+                onCancel={() => {
+                    if (!actionLoading) setConfirmRemove(false);
+                }}
+            />
+
+            {avatarOpen && user.profile && (
+                <div
+                    className="fixed inset-0 z-[100] flex flex-col bg-slate-950/95"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Profile photo lightbox"
+                    onClick={closeAvatarLightbox}
+                >
+                    <div
+                        className="flex items-center justify-between px-4 sm:px-6 py-3.5 text-white border-b border-white/10 shrink-0"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <span className="text-sm text-white/80 truncate max-w-[60vw]">
+                            {userDisplayName}
+                        </span>
+
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setAvatarZoom((z) =>
+                                        Math.max(0.5, Number((z - 0.5).toFixed(1)))
+                                    )
+                                }
+                                disabled={avatarZoom <= 0.5}
+                                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors"
+                                title="Zoom out (-)"
+                                aria-label="Zoom out"
+                            >
+                                <ZoomOut size={18} />
+                            </button>
+                            <span className="hidden sm:inline text-xs font-medium text-white/75 w-11 text-center tabular-nums">
+                                {Math.round(avatarZoom * 100)}%
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setAvatarZoom((z) =>
+                                        Math.min(3, Number((z + 0.5).toFixed(1)))
+                                    )
+                                }
+                                disabled={avatarZoom >= 3}
+                                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 disabled:opacity-35 transition-colors"
+                                title="Zoom in (+)"
+                                aria-label="Zoom in"
+                            >
+                                <ZoomIn size={18} />
+                            </button>
+                            {avatarZoom !== 1 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setAvatarZoom(1)}
+                                    className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                                    title="Reset zoom (0)"
+                                    aria-label="Reset zoom"
+                                >
+                                    <RotateCcw size={17} />
+                                </button>
+                            )}
+                            <div className="w-px h-5 bg-white/15 mx-1" />
+                            <button
+                                type="button"
+                                onClick={closeAvatarLightbox}
+                                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                                title="Close (Esc)"
+                                aria-label="Close lightbox"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="relative flex-1 flex items-center justify-center p-4 overflow-hidden min-h-0">
+                        <img
+                            src={user.profile}
+                            alt={userDisplayName}
+                            onDoubleClick={() =>
+                                setAvatarZoom((z) => (z === 1 ? 2 : 1))
+                            }
+                            style={{ transform: `scale(${avatarZoom})` }}
+                            className="max-h-[80vh] max-w-[90vw] cursor-zoom-in select-none rounded-xl object-contain transition-transform duration-200"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

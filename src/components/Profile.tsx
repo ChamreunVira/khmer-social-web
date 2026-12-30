@@ -37,12 +37,12 @@ const Profile: React.FC<ProfileProps> = () => {
                     userProfile?.username?.[0]?.toUpperCase() || "U"
                 )}
             </div>
-            <div className="min-w-0 flex-1 leading-tight">
+            <div className="min-w-0 flex-1 leading-normal">
                 <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                     {userProfile?.username || "Guest"}
                 </h4>
                 <p className="text-slate-500 dark:text-slate-400 text-xs truncate mt-0.5">
-                    {userProfile?.nickname || userProfile?.email || "Set up profile"}
+                    {userProfile?.nickname || "Set up profile"}
                 </p>
             </div>
             <ChevronRight

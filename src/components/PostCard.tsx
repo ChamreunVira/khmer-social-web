@@ -4,14 +4,14 @@ import {
     ExternalLink,
     Heart,
     Link2,
-    MessageCircleMore,
+    MessageCircle,
     MoreHorizontal,
     Pencil,
     Send,
     Share2,
     Trash2,
     UserCheck,
-    UserPlus2,
+    UserPlus,
 } from "lucide-react";
 import type React from "react";
 import type { PostResponse } from "../types/post";
@@ -24,12 +24,19 @@ import PopupPostComment from "./CommentModal";
 import { friendService } from "../service/friendService";
 import { useNavigate } from "react-router-dom";
 import PostMediaGallery from "./PostMediaGallery";
-import { getCachedComments, invalidateComments, removeCachedPost, updateCachedPost } from "../lib/postCache";
+import {
+    getCachedComments,
+    invalidateComments,
+    removeCachedPost,
+    updateCachedPost,
+} from "../lib/postCache";
 import { useAppContext } from "../context/appContext";
 import { useClickOutside } from "../hooks/useClickOutside";
 import EditPostModal from "./EditPostModal";
 import VerifiedBadge from "./VerifiedBadge";
 import { getApiErrorMessage } from "../lib/apiError";
+import Avatar from "./Avatar";
+import { formatPostTime, getDisplayName, getHandle } from "../lib/format";
 
 interface PostCardProps extends PostResponse {
     variant?: "card" | "stream";
@@ -65,6 +72,7 @@ const PostCard: React.FC<PostCardProps> = ({
     const saved = context.isPostSaved(id);
 
     const [commentOpen, setCommentOpen] = useState<boolean>(false);
+    const [showQuickComment, setShowQuickComment] = useState<boolean>(false);
     const [localPending, setLocalPending] = useState<boolean>(!!isPending);
     const [deleting, setDeleting] = useState<boolean>(false);
     const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
@@ -74,12 +82,17 @@ const PostCard: React.FC<PostCardProps> = ({
     const [sendingComment, setSendingComment] = useState<boolean>(false);
 
     const menuRef = useRef<HTMLDivElement>(null!);
+    const quickCommentInputRef = useRef<HTMLInputElement>(null);
     const likeRequestPending = useRef(false);
     const navigate = useNavigate();
 
     const isLike = Boolean(likeByMe);
     const likeCount = like ?? 0;
     const commentCount = comments?.length ?? 0;
+
+    const displayName = getDisplayName(author);
+    const handle = getHandle(author);
+    const timeLabel = formatPostTime(updatedAt || createdAt);
 
     const applyOptimisticUpdate = (changes: Partial<PostResponse>) => {
         updateCachedPost(id, changes);
@@ -144,7 +157,7 @@ const PostCard: React.FC<PostCardProps> = ({
 
     const handleShare = async () => {
         const shareUrl = `${window.location.origin}/posts/${id}`;
-        const shareData = { title: title || "KH Social post", text: content || title, url: shareUrl };
+        const shareData = { title: title || "khsocial post", text: content || title, url: shareUrl };
         try {
             if (navigator.share) {
                 await navigator.share(shareData);
@@ -152,9 +165,10 @@ const PostCard: React.FC<PostCardProps> = ({
                 await handleCopyLink();
             }
         } catch (error: unknown) {
-            const errorName = typeof error === "object" && error !== null && "name" in error
-                ? String((error as { name?: unknown }).name)
-                : "";
+            const errorName =
+                typeof error === "object" && error !== null && "name" in error
+                    ? String((error as { name?: unknown }).name)
+                    : "";
             if (errorName !== "AbortError") toast.error("Unable to share this post.");
         }
     };
@@ -199,6 +213,16 @@ const PostCard: React.FC<PostCardProps> = ({
         }
     };
 
+    const toggleQuickComment = () => {
+        setShowQuickComment((prev) => {
+            const next = !prev;
+            if (next) {
+                window.requestAnimationFrame(() => quickCommentInputRef.current?.focus());
+            }
+            return next;
+        });
+    };
+
     const isSelf = currentUserId
         ? author?.userId === currentUserId
         : Boolean(currentUserProfile?.id) && author?.userId === currentUserProfile?.id;
@@ -209,127 +233,134 @@ const PostCard: React.FC<PostCardProps> = ({
             <article
                 className={
                     variant === "stream"
-                        ? "px-4 sm:px-5 py-4 border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-900/40 transition-colors space-y-3"
-                        : "card p-4 sm:p-5 space-y-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                        ? "flex gap-3 border-b border-line px-4 py-5 sm:px-6"
+                        : "card flex gap-3 p-4 sm:p-5"
                 }
             >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-3">
-                    <button
-                        type="button"
-                        onClick={() => authorRoute && navigate(authorRoute)}
-                        className="flex items-center gap-2.5 text-left group min-w-0"
-                    >
-                        <div className="w-9 h-9 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-semibold text-slate-600 dark:text-slate-300 text-xs">
-                            {author?.profile ? (
-                                <img
-                                    src={author.profile}
-                                    alt={author.username}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                author?.username?.[0]?.toUpperCase() || "U"
-                            )}
-                        </div>
-                        <div className="leading-tight min-w-0">
-                            <h4 className="text-slate-900 dark:text-white font-semibold text-sm group-hover:underline truncate flex items-center gap-1">
-                                <span className="truncate">{author?.username}</span>
+                {/* Left Column: 44px Avatar */}
+                <button
+                    type="button"
+                    onClick={() => authorRoute && navigate(authorRoute)}
+                    className="mt-0.5 shrink-0 self-start rounded-full"
+                    aria-label={`View ${displayName}'s profile`}
+                >
+                    <Avatar src={author?.profile} name={displayName} size="post" />
+                </button>
+
+                {/* Right Column: Header, Body, Media, Actions */}
+                <div className="min-w-0 flex-1 space-y-2.5">
+                    {/* One-line Header: name, badge, @username, time, then "..." menu */}
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5 leading-[1.6]">
+                            <button
+                                type="button"
+                                onClick={() => authorRoute && navigate(authorRoute)}
+                                className="inline-flex min-w-0 items-center gap-1 text-left"
+                            >
+                                <span className="truncate text-[15px] font-semibold text-ink hover:underline">
+                                    {displayName}
+                                </span>
                                 {author?.verified && <VerifiedBadge size="sm" />}
-                            </h4>
-                            <p className="text-slate-400 text-xs mt-0.5 truncate">
-                                {author?.nickname ? `${author.nickname} · ` : ""}
-                                {updatedAt || createdAt}
-                            </p>
+                            </button>
+                            {handle && (
+                                <span className="truncate text-[14px] text-muted">{handle}</span>
+                            )}
+                            <span className="shrink-0 text-[14px] text-muted" aria-hidden="true">
+                                &middot;
+                            </span>
+                            <time
+                                dateTime={updatedAt || createdAt}
+                                className="shrink-0 text-[14px] text-muted"
+                            >
+                                {timeLabel}
+                            </time>
                         </div>
-                    </button>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        {!isSelf && (
-                            isFriend ? (
-                                <span className="px-2 py-1 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 rounded-sm flex items-center gap-1 border border-emerald-200 dark:border-emerald-900">
-                                    <UserCheck className="w-3 h-3" />
-                                    <span className="hidden sm:inline">Friend</span>
-                                </span>
-                            ) : isPending || localPending ? (
-                                <span className="px-2 py-1 text-[11px] font-medium bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-sm flex items-center gap-1 border border-amber-200 dark:border-amber-900">
-                                    <Clock className="w-3 h-3" />
-                                    <span className="hidden sm:inline">Pending</span>
-                                </span>
-                            ) : (
-                                author?.userId && (
-                                    <button
-                                        type="button"
-                                        onClick={() => handleSendFriendRequest(author.userId)}
-                                        className="px-2.5 py-1 text-xs font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-900 rounded-sm transition-colors flex items-center gap-1"
-                                        title="Add Friend"
-                                    >
-                                        <UserPlus2 size={13} />
-                                        <span>Add</span>
-                                    </button>
-                                )
-                            )
-                        )}
-
-                        <div className="relative" ref={menuRef}>
+                        <div className="relative shrink-0" ref={menuRef}>
                             <button
                                 type="button"
                                 onClick={() => {
                                     setMenuOpen((prev) => !prev);
                                     setConfirmDelete(false);
                                 }}
-                                className="p-1.5 rounded-sm text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                className="-mr-2 inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-ink"
                                 aria-label="Post options"
                             >
-                                <MoreHorizontal size={17} />
+                                <MoreHorizontal size={18} />
                             </button>
 
                             {menuOpen && (
-                                <div className="absolute right-0 mt-1 w-44 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-1 z-30">
+                                <div className="absolute right-0 top-full z-30 mt-1 w-48 rounded-2xl border border-line bg-surface p-1.5 shadow-sm">
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setMenuOpen(false);
                                             navigate(`/posts/${id}`);
                                         }}
-                                        className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-hover"
                                     >
-                                        <ExternalLink size={13} className="text-slate-400" />
+                                        <ExternalLink size={14} className="text-muted" />
                                         View post
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleBookmark}
-                                        className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-hover"
                                     >
                                         <Bookmark
-                                            size={13}
-                                            className={saved ? "text-indigo-500 fill-indigo-500" : "text-slate-400"}
+                                            size={14}
+                                            className={saved ? "fill-current text-ink" : "text-muted"}
                                         />
                                         {saved ? "Unsave" : "Save post"}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleCopyLink}
-                                        className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-hover"
                                     >
-                                        <Link2 size={13} className="text-slate-400" />
+                                        <Link2 size={14} className="text-muted" />
                                         Copy link
                                     </button>
 
+                                    {!isSelf &&
+                                        (isFriend ? (
+                                            <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-muted">
+                                                <UserCheck size={14} />
+                                                Friends
+                                            </div>
+                                        ) : isPending || localPending ? (
+                                            <div className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-muted">
+                                                <Clock size={14} />
+                                                Request pending
+                                            </div>
+                                        ) : (
+                                            author?.userId && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMenuOpen(false);
+                                                        void handleSendFriendRequest(author.userId);
+                                                    }}
+                                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-brand transition-colors hover:bg-hover"
+                                                >
+                                                    <UserPlus size={14} />
+                                                    Add friend
+                                                </button>
+                                            )
+                                        ))}
+
                                     {isSelf && (
                                         <>
-                                            <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                                            <div className="my-1 border-t border-line" />
                                             <button
                                                 type="button"
                                                 onClick={() => {
                                                     setMenuOpen(false);
                                                     setEditOpen(true);
                                                 }}
-                                                className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors"
+                                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-hover"
                                             >
-                                                <Pencil size={13} className="text-slate-400" />
+                                                <Pencil size={14} className="text-muted" />
                                                 Edit post
                                             </button>
 
@@ -337,31 +368,31 @@ const PostCard: React.FC<PostCardProps> = ({
                                                 <button
                                                     type="button"
                                                     onClick={() => setConfirmDelete(true)}
-                                                    className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-sm transition-colors"
+                                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/40"
                                                 >
-                                                    <Trash2 size={13} />
+                                                    <Trash2 size={14} />
                                                     Delete
                                                 </button>
                                             ) : (
-                                                <div className="p-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-sm space-y-1.5 mt-1">
-                                                    <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                                                <div className="mt-1 space-y-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2 dark:border-rose-900 dark:bg-rose-950/40">
+                                                    <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                                                         Delete post?
                                                     </p>
-                                                    <div className="flex gap-1">
+                                                    <div className="flex gap-1.5">
                                                         <button
                                                             type="button"
                                                             disabled={deleting}
                                                             onClick={handleDeletePost}
-                                                            className="flex-1 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white py-1 rounded-sm disabled:opacity-50"
+                                                            className="flex-1 rounded-full bg-rose-600 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                                                         >
-                                                            {deleting ? "..." : "Yes"}
+                                                            {deleting ? "..." : "Delete"}
                                                         </button>
                                                         <button
                                                             type="button"
                                                             onClick={() => setConfirmDelete(false)}
-                                                            className="flex-1 text-[11px] font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 py-1 rounded-sm border border-slate-200 dark:border-slate-700"
+                                                            className="flex-1 rounded-full border border-line bg-surface py-1.5 text-xs font-semibold text-ink"
                                                         >
-                                                            No
+                                                            Cancel
                                                         </button>
                                                     </div>
                                                 </div>
@@ -372,120 +403,134 @@ const PostCard: React.FC<PostCardProps> = ({
                             )}
                         </div>
                     </div>
-                </div>
 
-                {/* Body */}
-                <div className="space-y-1.5">
-                    {title && (
-                        <h2
-                            onClick={() => navigate(`/posts/${id}`)}
-                            className="text-base font-bold text-slate-900 dark:text-white leading-snug cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                        >
-                            {title}
-                        </h2>
+                    {/* Body */}
+                    {(title || content) && (
+                        <div className="space-y-1.5">
+                            {title && (
+                                <h2
+                                    onClick={() => navigate(`/posts/${id}`)}
+                                    className="cursor-pointer text-[15px] font-semibold leading-[1.6] text-ink transition-colors hover:text-brand"
+                                >
+                                    {title}
+                                </h2>
+                            )}
+                            {content && (
+                                <p className="whitespace-pre-wrap text-[15px] leading-[1.6] text-ink">
+                                    {content}
+                                </p>
+                            )}
+                        </div>
                     )}
-                    {content && (
-                        <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
-                            {content}
-                        </p>
-                    )}
-                </div>
 
-                {/* Media */}
-                <PostMediaGallery postId={id} images={images} image={image} title={title} className="rounded-sm" />
+                    {/* Media */}
+                    <PostMediaGallery
+                        postId={id}
+                        images={images}
+                        image={image}
+                        title={title}
+                        className="rounded-2xl"
+                    />
 
-                {/* Actions */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="flex items-center gap-1 sm:gap-2">
+                    {/* Actions: Comment, Like, Share evenly spaced; Bookmark on far right */}
+                    <div className="-mx-2 flex items-center justify-between pt-0.5">
                         <button
                             type="button"
-                            onClick={handleLike}
-                            className={`inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs font-medium transition-colors ${
-                                isLike
-                                    ? "text-rose-600 bg-rose-50 dark:bg-rose-950/50"
-                                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-rose-600"
+                            onClick={toggleQuickComment}
+                            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium transition-colors hover:bg-hover hover:text-ink ${
+                                showQuickComment ? "text-ink" : "text-muted"
                             }`}
+                            aria-label="Comment on post"
+                            aria-expanded={showQuickComment}
                         >
-                            <Heart size={15} className={isLike ? "fill-rose-500 text-rose-500" : ""} />
-                            <span className="tabular-nums">
-                                {likeCount} {likeCount === 1 ? "Like" : "Likes"}
-                            </span>
+                            <MessageCircle size={18} strokeWidth={1.75} />
+                            {commentCount > 0 && <span className="tabular-nums">{commentCount}</span>}
                         </button>
 
                         <button
                             type="button"
-                            onClick={() => setCommentOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                            onClick={handleLike}
+                            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium transition-colors ${
+                                isLike
+                                    ? "text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                    : "text-muted hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/30"
+                            }`}
+                            aria-label={isLike ? "Unlike post" : "Like post"}
+                            aria-pressed={isLike}
                         >
-                            <MessageCircleMore size={15} />
-                            <span className="tabular-nums">
-                                {commentCount} {commentCount === 1 ? "Comment" : "Comments"}
-                            </span>
+                            <Heart
+                                size={18}
+                                strokeWidth={1.75}
+                                className={isLike ? "fill-rose-500 text-rose-500" : ""}
+                            />
+                            {likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
                         </button>
 
                         <button
                             type="button"
                             onClick={handleShare}
-                            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink"
                             title="Share post"
                             aria-label="Share post"
                         >
-                            <Share2 size={15} />
-                            <span className="hidden sm:inline">Share</span>
+                            <Share2 size={18} strokeWidth={1.75} />
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleBookmark}
+                            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[13px] font-medium transition-colors hover:bg-hover hover:text-ink ${
+                                saved ? "text-ink" : "text-muted"
+                            }`}
+                            title={saved ? "Remove bookmark" : "Save post"}
+                            aria-label={saved ? "Remove bookmark" : "Save post"}
+                            aria-pressed={saved}
+                        >
+                            <Bookmark
+                                size={18}
+                                strokeWidth={1.75}
+                                className={saved ? "fill-current" : ""}
+                            />
                         </button>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleBookmark}
-                        className={`p-1.5 rounded-sm text-xs font-medium transition-colors ${
-                            saved
-                                ? "text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50"
-                                : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600"
-                        }`}
-                        title={saved ? "Remove bookmark" : "Save post"}
-                        aria-label={saved ? "Remove bookmark" : "Save post"}
-                    >
-                        <Bookmark size={15} className={saved ? "fill-indigo-500 text-indigo-500" : ""} />
-                    </button>
+                    {/* Inline Comment Input — only after Comment is clicked */}
+                    {showQuickComment && (
+                        <form onSubmit={handleQuickComment} className="flex items-center gap-2 pt-1">
+                            <Avatar
+                                src={currentUserProfile?.profile}
+                                name={getDisplayName(currentUserProfile)}
+                                size="xs"
+                            />
+                            <input
+                                ref={quickCommentInputRef}
+                                type="text"
+                                value={quickComment}
+                                onChange={(e) => setQuickComment(e.target.value)}
+                                placeholder="Write a comment..."
+                                aria-label="Write a comment"
+                                className="h-10 flex-1 rounded-full border border-line bg-subtle px-4 text-sm text-ink placeholder:text-muted focus:border-[var(--brand)] focus:bg-surface focus:outline-none"
+                            />
+                            {commentCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setCommentOpen(true)}
+                                    className="hidden shrink-0 text-xs font-medium text-brand hover:underline sm:inline"
+                                >
+                                    View all
+                                </button>
+                            )}
+                            <button
+                                type="submit"
+                                disabled={sendingComment || !quickComment.trim()}
+                                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-white transition-colors hover:bg-[var(--brand-hover)] disabled:opacity-40 dark:text-slate-950"
+                                aria-label="Send comment"
+                            >
+                                <Send size={15} />
+                            </button>
+                        </form>
+                    )}
                 </div>
-
-                {/* Inline Comment Input */}
-                <form
-                    onSubmit={handleQuickComment}
-                    className="flex items-center gap-2 pt-1"
-                >
-                    {currentUserProfile?.profile ? (
-                        <img
-                            src={currentUserProfile.profile}
-                            alt={currentUserProfile.username}
-                            loading="lazy"
-                            decoding="async"
-                            className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                        />
-                    ) : (
-                        <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
-                            {currentUserProfile?.username?.[0]?.toUpperCase() || "U"}
-                        </div>
-                    )}
-                    <input
-                        type="text"
-                        value={quickComment}
-                        onChange={(e) => setQuickComment(e.target.value)}
-                        placeholder="Write a comment..."
-                        className="flex-1 h-8 px-3 rounded-md bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 outline-none transition-colors"
-                    />
-                    {quickComment.trim() && (
-                        <button
-                            type="submit"
-                            disabled={sendingComment}
-                            className="p-1.5 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors shrink-0"
-                            aria-label="Send comment"
-                        >
-                            <Send size={13} />
-                        </button>
-                    )}
-                </form>
             </article>
 
             {commentOpen && (

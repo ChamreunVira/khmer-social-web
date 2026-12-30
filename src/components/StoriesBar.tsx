@@ -115,16 +115,16 @@ const StoriesBar: React.FC = () => {
 
     return (
         <>
-            <section className="card p-4">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <section className="border-b border-line py-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="text-[15px] font-semibold text-ink">
                         Stories
                     </h3>
                     {currentUser && (
                         <button
                             type="button"
                             onClick={() => setCreatorOpen(true)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 transition-colors"
+                            className="text-meta inline-flex items-center gap-1 font-medium text-brand hover:underline"
                         >
                             <PlusCircle size={14} />
                             Add story
@@ -133,20 +133,20 @@ const StoriesBar: React.FC = () => {
                 </div>
 
                 {loading && storyGroups.length === 0 ? (
-                    <div className="flex items-center gap-2.5 animate-pulse">
+                    <div className="flex items-center gap-4 animate-pulse">
                         {[1, 2, 3].map((n) => (
                             <div
                                 key={n}
-                                className="w-11 h-11 rounded-full bg-slate-200 dark:bg-slate-800"
+                                className="h-14 w-14 rounded-full bg-subtle"
                             />
                         ))}
                     </div>
                 ) : storyGroups.length === 0 ? (
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-meta text-muted">
                         No active stories yet. Share the first one.
                     </p>
                 ) : (
-                    <div className="flex items-start gap-3 overflow-x-auto pb-1 custom-scrollbar">
+                    <div className="flex items-start gap-4 overflow-x-auto pb-1 custom-scrollbar">
                         {storyGroups.map((group, idx) => {
                             const hasUnviewed = group.items.some((item) => !viewedIds.has(item.id));
                             const hasAudio = group.items.some(
@@ -157,17 +157,17 @@ const StoriesBar: React.FC = () => {
                                     key={group.authorId}
                                     type="button"
                                     onClick={() => setViewerGroupIndex(idx)}
-                                    className="flex flex-col items-center gap-1 shrink-0 w-13 group"
+                                    className="group flex w-16 shrink-0 flex-col items-center gap-1.5"
                                 >
                                     <div className="relative">
                                         <div
-                                            className={`w-11 h-11 rounded-full p-[2px] ${
+                                            className={`h-14 w-14 rounded-full p-[2px] ${
                                                 hasUnviewed
-                                                    ? "bg-indigo-600"
-                                                    : "bg-slate-200 dark:bg-slate-700"
+                                                    ? "bg-[var(--brand)]"
+                                                    : "bg-[var(--border-subtle)]"
                                             }`}
                                         >
-                                            <div className="w-full h-full rounded-full p-[1.5px] bg-white dark:bg-slate-900 overflow-hidden">
+                                            <div className="h-full w-full overflow-hidden rounded-full bg-surface p-[2px]">
                                                 {group.authorAvatar ? (
                                                     <img
                                                         src={group.authorAvatar}
@@ -177,7 +177,7 @@ const StoriesBar: React.FC = () => {
                                                         className="w-full h-full rounded-full object-cover"
                                                     />
                                                 ) : (
-                                                    <div className="w-full h-full rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 font-semibold text-xs">
+                                                    <div className="flex h-full w-full items-center justify-center rounded-full bg-subtle text-xs font-semibold text-secondary">
                                                         {group.authorName[0]?.toUpperCase() || "U"}
                                                     </div>
                                                 )}
@@ -185,16 +185,16 @@ const StoriesBar: React.FC = () => {
                                         </div>
                                         {hasAudio && (
                                             <span
-                                                className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white ring-2 ring-white dark:ring-slate-900 flex items-center justify-center"
+                                                className="absolute -bottom-0.5 -right-0.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--brand)] text-white ring-2 ring-[var(--bg-page)]"
                                                 aria-label="Includes background audio"
                                                 title="Includes background audio"
                                             >
-                                                <Music2 size={9} />
+                                                <Music2 size={10} />
                                             </span>
                                         )}
                                     </div>
-                                    <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 truncate w-full text-center">
-                                        {group.isOwn ? "You" : group.authorName.split(" ")[0]}
+                                    <span className="w-full truncate text-center text-xs font-medium text-muted">
+                                        {group.isOwn ? "You" : (group.authorNickname?.replace(/^@/, "") || (!group.authorName.includes("@") ? group.authorName.split(" ")[0] : "User"))}
                                     </span>
                                 </button>
                             );

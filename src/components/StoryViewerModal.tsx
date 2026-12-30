@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
     ChevronLeft,
     ChevronRight,
@@ -13,6 +14,7 @@ import { toast } from "react-toastify";
 import type { StoryGroup } from "../types/story";
 import VerifiedBadge from "./VerifiedBadge";
 import YouTubeAudioPlayer from "./YouTubeAudioPlayer";
+import { getDisplayName } from "../lib/format";
 
 interface StoryViewerModalProps {
     groups: StoryGroup[];
@@ -157,6 +159,8 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     if (!group || !item) return null;
 
     const canDelete = Boolean(item.isOwn && onDeleteStory);
+    const authorDisplayName = getDisplayName({ username: group.authorName, nickname: group.authorNickname });
+    const authorHandle = group.authorNickname ? `@${group.authorNickname.replace(/^@/, "")}` : null;
 
     const handleEnableAudio = async () => {
         if (item?.youtubeVideoId) {
@@ -173,9 +177,9 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         }
     };
 
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-0 sm:p-6"
+            className="fixed inset-0 z-100 flex items-center justify-center bg-slate-950/95 p-0 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label="Story viewer"
@@ -192,7 +196,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
             {/* Story Frame */}
             <div
-                className="relative w-full h-full sm:w-[400px] sm:h-[700px] sm:max-h-[90vh] sm:rounded-2xl overflow-hidden bg-slate-900 shadow-2xl select-none"
+                className="relative h-full w-full select-none overflow-hidden bg-slate-900 sm:h-[700px] sm:max-h-[90vh] sm:w-[400px] sm:rounded-xl"
                 style={item.type === "text" ? { backgroundColor: item.bgColor || "#1e293b" } : undefined}
                 onMouseDown={() => setPaused(true)}
                 onMouseUp={() => setPaused(false)}
@@ -227,19 +231,19 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                 {item.type === "image" && item.mediaUrl ? (
                     <img
                         src={item.mediaUrl}
-                        alt={item.caption || group.authorName}
+                        alt={item.caption || authorDisplayName}
                         className="w-full h-full object-cover"
                     />
                 ) : (
                     <div className="w-full h-full flex items-center justify-center p-8">
-                        <p className="text-white text-2xl font-semibold text-center leading-snug break-words">
+                        <p className="text-white text-2xl font-semibold text-center leading-normal break-words">
                             {item.caption}
                         </p>
                     </div>
                 )}
 
                 {/* Top gradient scrim */}
-                <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent pointer-events-none" />
+                <div className="absolute inset-x-0 top-0 h-28 bg-black/40 pointer-events-none" />
 
                 {/* Progress Bars */}
                 <div className="absolute top-3 inset-x-3 flex gap-1 z-20">
@@ -267,20 +271,20 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                             {group.authorAvatar ? (
                                 <img
                                     src={group.authorAvatar}
-                                    alt={group.authorName}
+                                    alt={authorDisplayName}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
-                                group.authorName[0]?.toUpperCase() || "U"
+                                authorDisplayName[0]?.toUpperCase() || "U"
                             )}
                         </div>
-                        <div className="leading-tight min-w-0">
+                        <div className="leading-normal min-w-0">
                             <p className="text-white text-sm font-semibold truncate flex items-center gap-1">
-                                <span className="truncate">{group.authorName}</span>
+                                <span className="truncate">{authorDisplayName}</span>
                                 {group.authorVerified && <VerifiedBadge size="xs" />}
                             </p>
-                            <p className="text-white/75 text-[11px] flex items-center gap-1">
-                                <span>{formatTimeAgo(item.createdAt)}</span>
+                            <p className="text-white/75 text-xs flex items-center gap-1">
+                                <span>{authorHandle ? `${authorHandle} · ` : ""}{formatTimeAgo(item.createdAt)}</span>
                                 {hasAudio && (
                                     <span
                                         className="inline-flex items-center gap-0.5"
@@ -311,7 +315,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                             <button
                                 type="button"
                                 onClick={() => void handleEnableAudio()}
-                                className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/30 transition-colors"
+                                className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-1 text-xs font-medium text-white hover:bg-white/30 transition-colors"
                                 aria-label="Play background audio"
                                 title="Tap to play background audio"
                             >
@@ -371,7 +375,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
                 {/* Bottom Caption for Image Stories */}
                 {item.type === "image" && item.caption && (
-                    <div className="absolute inset-x-0 bottom-0 p-5 pt-12 bg-gradient-to-t from-black/80 to-transparent z-20 pointer-events-none">
+                    <div className="absolute inset-x-0 bottom-0 p-5 pt-12 bg-black/60 z-20 pointer-events-none">
                         <p className="text-white text-sm text-center leading-relaxed">
                             {item.caption}
                         </p>
@@ -387,7 +391,8 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
             >
                 <ChevronRight size={22} />
             </button>
-        </div>
+        </div>,
+        document.body
     );
 };
 

@@ -248,14 +248,14 @@ const ProfileForm = () => {
     const avatarDisplay = avatarPreviewUrl || avatarUrl || currentUser?.profile || null;
 
     const inputClass = (hasError?: string) =>
-        `w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-colors bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-4 focus:ring-indigo-500/10 ${
+        `w-full px-3.5 py-2.5 rounded-md border text-sm outline-none transition-colors bg-surface text-ink placeholder:text-slate-400  ${
             hasError
                 ? "border-rose-400 focus:border-rose-500"
                 : "border-slate-200 dark:border-slate-700 focus:border-indigo-400 dark:focus:border-indigo-500"
         }`;
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+        <div className="min-h-screen bg-page">
             <Navbar />
 
             <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-16">
@@ -277,12 +277,12 @@ const ProfileForm = () => {
 
                     {currentUser && (
                         <div className="hidden sm:flex items-center gap-3">
-                            <div className="text-right leading-tight">
+                            <div className="text-right leading-normal">
                                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                                     {form.username || currentUser.username}
                                 </p>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {form.nickname || currentUser.email}
+                                    {form.nickname || (currentUser.nickname ? `@${currentUser.nickname.replace(/^@/, "")}` : "")}
                                 </p>
                             </div>
                             {avatarDisplay ? (
@@ -302,12 +302,12 @@ const ProfileForm = () => {
 
                 {loading ? (
                     <div className="card p-6 space-y-5 animate-pulse">
-                        <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl" />
-                        <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl" />
-                        <div className="h-24 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+                        <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md" />
+                        <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md" />
+                        <div className="h-24 bg-slate-100 dark:bg-slate-800 rounded-md" />
                         <div className="grid grid-cols-2 gap-4">
-                            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl" />
-                            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+                            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md" />
+                            <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-md" />
                         </div>
                     </div>
                 ) : (
@@ -443,7 +443,7 @@ const ProfileForm = () => {
                                         ) : (
                                             <span />
                                         )}
-                                        <span className="text-[11px] text-slate-400 tabular-nums">
+                                        <span className="text-xs text-slate-400 tabular-nums">
                                             {form.bio.length}/500
                                         </span>
                                     </div>
@@ -491,7 +491,7 @@ const ProfileForm = () => {
                                                     key={g}
                                                     type="button"
                                                     onClick={() => handleChange("gender", g)}
-                                                    className={`flex-1 py-2.5 rounded-xl border text-sm font-medium transition-colors ${
+                                                    className={`flex-1 py-2.5 rounded-md border text-sm font-medium transition-colors ${
                                                         form.gender === g
                                                             ? "bg-slate-900 dark:bg-indigo-600 border-slate-900 dark:border-indigo-600 text-white"
                                                             : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"

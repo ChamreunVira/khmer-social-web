@@ -43,7 +43,7 @@ const SavedPosts = () => {
     const savedPosts = posts.filter((post) => savedPostIds.includes(post.id));
 
     return (
-        <main className="min-h-screen w-full bg-slate-50 dark:bg-slate-950">
+        <main className="min-h-screen w-full bg-page">
             <Navbar />
 
             <section className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
@@ -71,7 +71,7 @@ const SavedPosts = () => {
                     </div>
                 ) : savedPosts.length === 0 ? (
                     <div className="card text-center py-16 px-6">
-                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                        <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-500 flex items-center justify-center mx-auto mb-3">
                             <Bookmark size={22} />
                         </div>
                         <h2 className="text-base font-semibold text-slate-900 dark:text-white">

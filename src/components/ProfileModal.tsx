@@ -4,7 +4,6 @@ import {
     Clock,
     ExternalLink,
     Heart,
-    Mail,
     MapPin,
     MessageSquare,
     Phone,
@@ -22,6 +21,9 @@ import { friendService } from "../service/friendService";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import VerifiedBadge from "./VerifiedBadge";
+import ConfirmDialog from "./ConfirmDialog";
+import Avatar from "./Avatar";
+import { formatPostTime, getDisplayName, getHandle } from "../lib/format";
 
 interface UserProfileModalProps {
     userId: number;
@@ -42,6 +44,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
     const [isFriend, setIsFriend] = useState<boolean>(false);
     const [isPending, setIsPending] = useState<boolean>(false);
     const [actionLoading, setActionLoading] = useState<boolean>(false);
+    const [confirmRemove, setConfirmRemove] = useState<boolean>(false);
 
     const isSelf = currentUser?.id === userId;
 
@@ -111,6 +114,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
             await friendService.deleteFriend(userId);
             toast.info("Friend removed");
             setIsFriend(false);
+            setConfirmRemove(false);
         } catch (e: any) {
             toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to remove friend");
         } finally {
@@ -118,17 +122,19 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
         }
     };
 
+    const displayName = getDisplayName(user);
+    const handle = getHandle(user);
     const profileRoute = user?.nickname ? `/${user.nickname.replace(/^@/, "")}` : undefined;
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-0 sm:items-center sm:p-4"
             role="dialog"
             aria-modal="true"
         >
             <div className="absolute inset-0" onClick={onClose} />
 
-            <div className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl w-full max-w-xl max-h-[90dvh] overflow-hidden flex flex-col relative z-10 shadow-2xl border border-slate-200/80 dark:border-slate-800">
+            <div className="relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-xl border border-line bg-surface sm:rounded-xl">
                 {/* Close button */}
                 <button
                     type="button"
@@ -143,28 +149,16 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                     {/* Clean Header */}
                     <div className="p-6 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-start gap-4 pr-8">
-                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 ring-2 ring-slate-200 dark:ring-slate-700 shrink-0">
-                                {user?.profile ? (
-                                    <img
-                                        src={user.profile}
-                                        alt={user.username}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-slate-500 dark:text-slate-300 text-2xl font-bold">
-                                        {user?.username?.[0]?.toUpperCase() || "U"}
-                                    </div>
-                                )}
-                            </div>
+                            <Avatar src={user?.profile} name={displayName} size="lg" className="h-16 w-16 sm:h-20 sm:w-20" />
 
                             <div className="min-w-0 flex-1">
                                 <h2 className="text-lg font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
-                                    <span className="truncate">{user?.username || (loading ? "Loading..." : "User")}</span>
+                                    <span className="truncate">{loading ? "Loading..." : displayName}</span>
                                     {user?.verified && <VerifiedBadge size="md" />}
                                 </h2>
-                                {user?.nickname && (
-                                    <p className="text-sm text-slate-500 dark:text-slate-400 truncate">
-                                        {user.nickname}
+                                {handle && (
+                                    <p className="text-sm text-muted truncate">
+                                        {handle}
                                     </p>
                                 )}
                                 {user?.bio && (
@@ -179,7 +173,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                                             <button
                                                 type="button"
                                                 disabled={actionLoading}
-                                                onClick={handleRemoveFriend}
+                                                onClick={() => setConfirmRemove(true)}
                                                 className="btn-secondary text-xs px-3 py-1.5 gap-1.5 hover:bg-rose-50 hover:text-rose-600"
                                             >
                                                 <UserCheck className="w-3.5 h-3.5 text-emerald-500" /> Friends
@@ -218,13 +212,8 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                         </div>
 
                         {/* Compact details row */}
-                        {(user?.email || user?.phone || user?.address || user?.dob || user?.gender) && (
+                        {(user?.phone || user?.address || user?.dob || user?.gender) && (
                             <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-4 text-xs text-slate-500 dark:text-slate-400">
-                                {user.email && (
-                                    <span className="flex items-center gap-1">
-                                        <Mail className="w-3.5 h-3.5 text-slate-400" /> {user.email}
-                                    </span>
-                                )}
                                 {user.phone && (
                                     <span className="flex items-center gap-1">
                                         <Phone className="w-3.5 h-3.5 text-slate-400" /> {user.phone}
@@ -293,8 +282,8 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                                                     <h4 className="font-semibold text-slate-900 dark:text-white text-sm truncate">
                                                         {post.title || "Untitled"}
                                                     </h4>
-                                                    <span className="text-[11px] text-slate-400 shrink-0">
-                                                        {post.createdAt}
+                                                    <span className="text-xs text-slate-400 shrink-0">
+                                                        {formatPostTime(post.createdAt)}
                                                     </span>
                                                 </div>
                                                 {post.content && (
@@ -302,7 +291,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                                                         {post.content}
                                                     </p>
                                                 )}
-                                                <div className="flex items-center gap-3 text-[11px] text-slate-400 pt-1">
+                                                <div className="flex items-center gap-3 text-xs text-slate-400 pt-1">
                                                     <span className="flex items-center gap-1">
                                                         <Heart
                                                             className={`w-3 h-3 ${
@@ -345,6 +334,18 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={confirmRemove}
+                title="Remove friend?"
+                message={`Remove ${displayName} from your friends list? They won't be notified.`}
+                confirmLabel="Remove friend"
+                loading={actionLoading}
+                onConfirm={handleRemoveFriend}
+                onCancel={() => {
+                    if (!actionLoading) setConfirmRemove(false);
+                }}
+            />
         </div>
     );
 };

@@ -288,7 +288,7 @@ const Register: React.FC = () => {
                             <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                                 Profile photo <span className="font-normal text-slate-400">(optional)</span>
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                 JPG, PNG or WebP · max 5 MB
                             </p>
                             <div className="flex items-center gap-3 mt-1">
@@ -451,7 +451,7 @@ const Register: React.FC = () => {
                                         />
                                     ))}
                                 </div>
-                                <p className={`text-[11px] font-medium mt-1 ${passwordStrength.textClass}`}>
+                                <p className={`text-xs font-medium mt-1 ${passwordStrength.textClass}`}>
                                     {passwordStrength.label}
                                 </p>
                             </div>

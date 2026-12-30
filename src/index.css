@@ -1,7 +1,79 @@
-@import url("https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,100..700;1,100..700&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,100..700;1,100..700&display=swap");
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: "Kantumruy Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-khmer: "Kantumruy Pro", sans-serif;
+
+    --breakpoint-desk: 75rem;
+
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.6;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.6;
+    --text-base: 0.9375rem;
+    --text-base--line-height: 1.6;
+
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 0.875rem;
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.25rem;
+
+}
+
+@theme inline {
+    --color-brand: var(--brand);
+    --color-brand-hover: var(--brand-hover);
+    --color-brand-soft: var(--brand-soft);
+    --color-brand-soft-hover: var(--brand-soft-hover);
+    --color-page: var(--bg-page);
+    --color-surface: var(--bg-surface);
+    --color-subtle: var(--bg-subtle);
+    --color-hover: var(--bg-hover);
+    --color-ink: var(--text-primary);
+    --color-secondary: var(--text-secondary);
+    --color-muted: var(--text-muted);
+    --color-line: var(--border-subtle);
+}
+
+:root {
+    color-scheme: light;
+    --bg-page: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f3f4f6;
+    --bg-hover: #f3f4f6;
+    --text-primary: #111111;
+    --text-secondary: #18181b;
+    --text-muted: #6b7280;
+    --border-subtle: #e5e7eb;
+    --brand: #4f46e5;
+    --brand-hover: #4338ca;
+    --brand-soft: #eef2ff;
+    --brand-soft-hover: #e0e7ff;
+    --danger: #dc2626;
+    --overlay: rgb(15 23 42 / 0.55);
+}
+
+.dark {
+    color-scheme: dark;
+    --bg-page: #0b1220;
+    --bg-surface: #111827;
+    --bg-subtle: #131c2e;
+    --bg-hover: #1e293b;
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-subtle: #1e293b;
+    --brand: #818cf8;
+    --brand-hover: #a5b4fc;
+    --brand-soft: #1e1b4b;
+    --brand-soft-hover: #312e81;
+    --danger: #f87171;
+    --overlay: rgb(2 6 23 / 0.72);
+}
 
 @layer base {
     html {
@@ -9,34 +81,153 @@
     }
 
     body {
-        @apply font-sans bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200;
+        @apply font-sans antialiased;
+        font-size: 15px;
+        line-height: 1.6;
         min-height: 100vh;
+        background-color: var(--bg-page);
+        color: var(--text-primary);
+        transition: background-color 0.15s ease, color 0.15s ease;
+        overflow-x: hidden;
     }
 
     button {
         @apply cursor-pointer;
     }
+
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    :where(a, button, input, textarea, select):focus-visible {
+        outline: 2px solid var(--brand) !important;
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--brand-soft);
+        color: var(--text-primary);
+    }
 }
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2 bg-indigo-600 text-white transition-colors cursor-pointer hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed;
+        @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+        background-color: var(--brand);
+        color: #ffffff;
+    }
+
+    .btn:hover:not(:disabled) {
+        background-color: var(--brand-hover);
+    }
+
+    .dark .btn {
+        color: #0b1220;
     }
 
     .btn-secondary {
-        @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed;
+        @apply inline-flex items-center justify-center rounded-md font-medium px-4 py-2 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background-color: var(--bg-hover);
     }
 
     .card {
-        @apply bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        box-shadow: none;
     }
 
     .app-container {
-        @apply w-full max-w-[1320px] mx-auto px-4 sm:px-6;
+        @apply w-full max-w-[1230px] mx-auto px-4 sm:px-6;
     }
 
     .profile {
-        @apply w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 cursor-pointer;
+        @apply w-10 h-10 rounded-full object-cover border cursor-pointer;
+        border-color: var(--border-subtle);
+    }
+}
+
+@layer utilities {
+    .bg-page {
+        background-color: var(--bg-page);
+    }
+    .bg-surface {
+        background-color: var(--bg-surface);
+    }
+    .bg-subtle {
+        background-color: var(--bg-subtle);
+    }
+    .bg-hover {
+        background-color: var(--bg-hover);
+    }
+    .bg-brand-soft {
+        background-color: var(--brand-soft);
+    }
+    .text-ink {
+        color: var(--text-primary);
+    }
+    .text-secondary {
+        color: var(--text-secondary);
+    }
+    .text-muted {
+        color: var(--text-muted);
+    }
+    .text-brand {
+        color: var(--brand);
+    }
+    .border-line {
+        border-color: var(--border-subtle);
+    }
+    .divide-line > :not([hidden]) ~ :not([hidden]) {
+        border-color: var(--border-subtle);
+    }
+    .text-meta {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+    .leading-khmer {
+        line-height: 1.6;
+    }
+}
+
+/* Keep icon-only sidebar controls visible strictly between 768px and 1199px */
+.sidebar-compact-only {
+    display: none;
+}
+.sidebar-desktop-only {
+    display: none;
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+    .sidebar-compact-only {
+        display: flex;
+    }
+    .sidebar-compact-inline {
+        display: inline-flex;
+    }
+}
+@media (max-width: 767px), (min-width: 1200px) {
+    .sidebar-compact-inline {
+        display: none;
+    }
+}
+@media (min-width: 1200px) {
+    .sidebar-desktop-only {
+        display: block;
+    }
+    .sidebar-desktop-inline {
+        display: inline-flex;
+    }
+}
+@media (max-width: 1199px) {
+    .sidebar-desktop-inline {
+        display: none;
     }
 }
 
@@ -51,7 +242,7 @@
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
     background: #cbd5e1;
-    border-radius: 3px;
+    border-radius: 999px;
 }
 
 .dark .custom-scrollbar::-webkit-scrollbar-thumb {
@@ -62,7 +253,9 @@
     background: #94a3b8;
 }
 
-@theme {
-    --font-sans: "Poppins", "Kantumruy Pro", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-    --font-khmer: "Kantumruy Pro", sans-serif;
+@media (max-width: 767px) {
+    .btn,
+    .btn-secondary {
+        min-height: 44px;
+    }
 }
