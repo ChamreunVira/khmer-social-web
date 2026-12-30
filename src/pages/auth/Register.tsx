@@ -19,6 +19,8 @@ import {
     UserPlus,
 } from "lucide-react";
 import AuthLayout from "../../components/AuthLayout";
+import { useSeo } from "../../lib/seo";
+import { optimizeProfileImage } from "../../lib/mediaOptimizer";
 
 interface RegisterFormState extends UserRequest {
     confirmPassword: string;
@@ -27,7 +29,8 @@ interface RegisterFormState extends UserRequest {
 type FieldName = keyof RegisterFormState;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB after optimization
+const MAX_RAW_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB before optimization
 
 const getPasswordStrength = (password: string) => {
     if (!password) return { score: 0, label: "", barClass: "bg-slate-200 dark:bg-slate-700", textClass: "" };
@@ -82,6 +85,7 @@ const Register: React.FC = () => {
     const [submitAttempted, setSubmitAttempted] = useState(false);
     const [serverError, setServerError] = useState("");
     const [photoError, setPhotoError] = useState("");
+    const [optimizingPhoto, setOptimizingPhoto] = useState(false);
 
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -90,6 +94,13 @@ const Register: React.FC = () => {
     const uploadImageRef = useRef<HTMLInputElement>(null);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+
+    useSeo({
+        title: "Create Account",
+        description: "Join khsocial to share posts, stories, photos, and connect with friends.",
+        path: "/register",
+        noindex: true,
+    });
 
     useEffect(() => {
         return () => {
@@ -138,7 +149,7 @@ const Register: React.FC = () => {
         setTouched((prev) => ({ ...prev, [field]: true }));
     };
 
-    const handleUploadImage = () => {
+    const handleUploadImage = async () => {
         const file = uploadImageRef.current?.files?.[0];
         if (!file) return;
 
@@ -147,16 +158,29 @@ const Register: React.FC = () => {
             if (uploadImageRef.current) uploadImageRef.current.value = "";
             return;
         }
-        if (file.size > MAX_IMAGE_SIZE) {
-            setPhotoError("That image is a bit large — please pick one under 5 MB.");
+        if (file.size > MAX_RAW_IMAGE_SIZE) {
+            setPhotoError("That image is a bit large — please pick one under 20 MB.");
             if (uploadImageRef.current) uploadImageRef.current.value = "";
             return;
         }
 
         setPhotoError("");
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        setSelectedFile(file);
-        setPreviewUrl(URL.createObjectURL(file));
+        setOptimizingPhoto(true);
+        try {
+            const optimized = await optimizeProfileImage(file);
+            if (optimized.size > MAX_IMAGE_SIZE) {
+                setPhotoError("That image is still too large — please pick a smaller one.");
+                return;
+            }
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            setSelectedFile(optimized);
+            setPreviewUrl(URL.createObjectURL(optimized));
+        } catch {
+            setPhotoError("Could not process that image. Please try another one.");
+        } finally {
+            setOptimizingPhoto(false);
+            if (uploadImageRef.current) uploadImageRef.current.value = "";
+        }
     };
 
     const handleRemovePhoto = () => {
@@ -177,6 +201,10 @@ const Register: React.FC = () => {
         );
         if (firstInvalid) {
             document.getElementById(`register-${firstInvalid}`)?.focus();
+            return;
+        }
+        if (optimizingPhoto) {
+            toast.info("Please wait a moment while your photo is optimized.");
             return;
         }
 
@@ -481,7 +509,7 @@ const Register: React.FC = () => {
 
                     {/* Submit */}
                     <button
-                        disabled={loading}
+                        disabled={loading || optimizingPhoto}
                         type="submit"
                         className="btn w-full rounded-xl py-2.5 mt-2 text-sm font-semibold gap-2"
                     >

@@ -8,6 +8,7 @@ import { AppContextProvider } from "../../context/appContext";
 import { Mail, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { removeToken, setToken } from "../../utils/tokenManager";
 import AuthLayout from "../../components/AuthLayout";
+import { useSeo } from "../../lib/seo";
 
 const Login: React.FC = () => {
     const [data, setData] = useState<AuthRequest>({
@@ -18,6 +19,13 @@ const Login: React.FC = () => {
     const [loading, setLoading] = useState<boolean>(false);
     const context = useContext(AppContextProvider);
     const navigate = useNavigate();
+
+    useSeo({
+        title: "Sign In",
+        description: "Sign in to khsocial to catch up with friends, share posts, and explore stories.",
+        path: "/login",
+        noindex: true,
+    });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;

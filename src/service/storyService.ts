@@ -1,6 +1,7 @@
 import { api } from "../lib/axios";
 import type { ApiResponse } from "../types/api";
 import type { StoryResponse } from "../types/story";
+import type { AxiosRequestConfig } from "axios";
 
 class StoryService {
     private endpoint = "/stories";
@@ -9,8 +10,8 @@ class StoryService {
         return api.get(this.endpoint);
     }
 
-    public create(data: FormData): Promise<ApiResponse<StoryResponse>> {
-        return api.post(this.endpoint, data);
+    public create(data: FormData, config?: AxiosRequestConfig): Promise<ApiResponse<StoryResponse>> {
+        return api.post(this.endpoint, data, config);
     }
 
     public delete(id: number): Promise<void> {

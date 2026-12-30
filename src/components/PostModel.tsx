@@ -16,6 +16,13 @@ import FileDropzone from "./FileDropzone";
 import { useClickOutside } from "../hooks/useClickOutside";
 import { toast } from "react-toastify";
 import { postService } from "../service/PostService";
+import { buildUploadConfig } from "../lib/axios";
+import { getApiErrorMessage } from "../lib/apiError";
+import {
+    LARGE_VIDEO_WARNING_BYTES,
+    optimizePostImage,
+    validateVideoFile,
+} from "../lib/mediaOptimizer";
 
 interface PostModelProps {
     onPostCreated?: () => void;
@@ -44,6 +51,8 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
     const [files, setFiles] = useState<File[]>([]);
     const [showDropzone, setShowDropzone] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isOptimizing, setIsOptimizing] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
 
     const modelRef = useRef<HTMLDivElement>(null!);
     const titleInputRef = useRef<HTMLInputElement>(null);
@@ -75,7 +84,7 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
         };
     }, [isLoading, setIsPostModelOpen]);
 
-    const handleFilesUpload = (newFiles: File[]) => {
+    const handleFilesUpload = async (newFiles: File[]) => {
         const remaining = MAX_FILES - files.length;
         if (remaining <= 0) {
             toast.info(`Maximum ${MAX_FILES} files per post.`);
@@ -87,8 +96,35 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                 `Only added ${remaining} file${remaining > 1 ? "s" : ""} (limit: ${MAX_FILES}).`
             );
         }
-        setFiles((current) => [...current, ...accepted]);
-        setShowDropzone(false);
+
+        const validFiles: File[] = [];
+        for (const file of accepted) {
+            const videoError = validateVideoFile(file);
+            if (videoError) {
+                toast.error(videoError);
+                continue;
+            }
+            if (file.type.startsWith("video/") && file.size > LARGE_VIDEO_WARNING_BYTES) {
+                toast.info(`${file.name} is large — uploading may take a moment.`);
+            }
+            validFiles.push(file);
+        }
+        if (validFiles.length === 0) return;
+
+        setIsOptimizing(true);
+        try {
+            const optimized = await Promise.all(
+                validFiles.map((file) =>
+                    file.type.startsWith("image/")
+                        ? optimizePostImage(file)
+                        : Promise.resolve(file),
+                ),
+            );
+            setFiles((current) => [...current, ...optimized].slice(0, MAX_FILES));
+        } finally {
+            setIsOptimizing(false);
+            setShowDropzone(false);
+        }
     };
 
     const handleNativeFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -111,7 +147,7 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
     const trimmedTitle = data.title.trim();
     const isTitleMissing = trimmedTitle.length === 0;
     const showTitleError = (titleTouched || submitAttempted) && isTitleMissing;
-    const canSubmit = !isTitleMissing && !isLoading;
+    const canSubmit = !isTitleMissing && !isLoading && !isOptimizing;
 
     const handleSubmit = async (e?: React.FormEvent) => {
         e?.preventDefault();
@@ -122,25 +158,30 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
             toast.error("Please enter a post title.");
             return;
         }
-        if (isLoading) return;
+        if (isLoading || isOptimizing) return;
 
         setIsLoading(true);
+        setUploadProgress(0);
         const form = new FormData();
         form.append("title", trimmedTitle);
         form.append("content", data.content.trim());
         files.forEach((file) => form.append("files", file));
 
         try {
-            const response = await postService.create(form);
+            const response = await postService.create(
+                form,
+                buildUploadConfig({ onProgress: setUploadProgress }),
+            );
             if (response.success) {
                 setIsPostModelOpen?.(false);
                 toast.success("Post published!");
                 onPostCreated?.();
             }
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || err?.message || "Failed to publish post.");
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, "Failed to publish post."));
         } finally {
             setIsLoading(false);
+            setUploadProgress(0);
         }
     };
 
@@ -329,6 +370,11 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                         <span className="font-normal text-slate-400">
                                             {formatFileSize(totalSize)}
                                         </span>
+                                        {isOptimizing && (
+                                            <span className="ml-2 font-normal text-indigo-500">
+                                                Optimizing…
+                                            </span>
+                                        )}
                                     </span>
                                     <button
                                         type="button"
@@ -399,7 +445,15 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                     </div>
 
                     {/* Footer Toolbar */}
-                    <div className="px-6 py-4 bg-slate-50/90 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                    <div className="relative px-6 py-4 bg-slate-50/90 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                        {isLoading && (
+                            <div className="absolute inset-x-0 top-0 h-1 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                <div
+                                    className="h-full bg-indigo-600 transition-[width] duration-200"
+                                    style={{ width: `${Math.max(uploadProgress, 5)}%` }}
+                                />
+                            </div>
+                        )}
                         <div className="flex items-center gap-2">
                             <input
                                 ref={fileInputRef}
@@ -412,7 +466,7 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                             <button
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
-                                disabled={files.length >= MAX_FILES}
+                                disabled={files.length >= MAX_FILES || isOptimizing || isLoading}
                                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-45"
                             >
                                 <ImagePlus size={15} className="text-emerald-500" />
@@ -426,7 +480,8 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                             <button
                                 type="button"
                                 onClick={() => setShowDropzone((prev) => !prev)}
-                                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                                disabled={isOptimizing || isLoading}
+                                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors disabled:opacity-45 ${
                                     showDropzone
                                         ? "bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300"
                                         : "text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700/60"
@@ -451,10 +506,19 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
                                 disabled={!canSubmit}
                                 className="btn rounded-xl px-5 py-2 text-sm font-semibold gap-2 shrink-0"
                             >
-                                {isLoading ? (
+                                {isOptimizing ? (
                                     <>
                                         <Loader2 size={15} className="animate-spin" />
-                                        <span>Publishing...</span>
+                                        <span>Optimizing...</span>
+                                    </>
+                                ) : isLoading ? (
+                                    <>
+                                        <Loader2 size={15} className="animate-spin" />
+                                        <span>
+                                            {uploadProgress > 0
+                                                ? `Uploading ${uploadProgress}%`
+                                                : "Publishing..."}
+                                        </span>
                                     </>
                                 ) : (
                                     <>

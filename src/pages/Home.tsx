@@ -24,6 +24,14 @@ import PostSkeleton from "../components/PostSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useInfinitePosts } from "../hooks/useInfinitePosts";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
+import {
+    DEFAULT_DESCRIPTION,
+    DEFAULT_IMAGE_ALT,
+    DEFAULT_IMAGE_PATH,
+    DEFAULT_TITLE,
+    defaultWebsiteJsonLd,
+    useSeo,
+} from "../lib/seo";
 
 type FeedTab = "all" | "friends" | "popular" | "media";
 
@@ -46,6 +54,16 @@ const Home = () => {
     } = useAppContext();
     const navigate = useNavigate();
     const debouncedSearchQuery = useDebouncedValue(searchQuery.trim(), 350);
+
+    useSeo({
+        title: DEFAULT_TITLE,
+        description: DEFAULT_DESCRIPTION,
+        path: "/",
+        image: DEFAULT_IMAGE_PATH,
+        imageAlt: DEFAULT_IMAGE_ALT,
+        type: "website",
+        jsonLd: defaultWebsiteJsonLd(),
+    });
 
     const {
         posts,

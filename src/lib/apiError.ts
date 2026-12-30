@@ -7,6 +7,9 @@ interface ApiErrorBody {
 
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
     if (axios.isAxiosError(error)) {
+        if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+            return "The upload timed out. Please check your connection and try again.";
+        }
         const responseData = error.response?.data;
         if (typeof responseData === "string" && responseData.trim()) return responseData;
 

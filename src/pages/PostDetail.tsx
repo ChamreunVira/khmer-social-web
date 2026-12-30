@@ -6,6 +6,14 @@ import PostCard from "../components/PostCard";
 import { useAppContext } from "../context/appContext";
 import { getApiErrorMessage } from "../lib/apiError";
 import { getCachedPost, removeCachedPost } from "../lib/postCache";
+import {
+    absoluteUrl,
+    DEFAULT_DESCRIPTION,
+    DEFAULT_IMAGE_PATH,
+    stripNicknameAt,
+    truncateText,
+    useSeo,
+} from "../lib/seo";
 import type { PostResponse } from "../types/post";
 
 const PostDetail = () => {
@@ -49,6 +57,65 @@ const PostDetail = () => {
     }, [navigate]);
 
     const displayedError = isValidPostId ? error : "This post link is not valid.";
+
+    const postImage = post?.image || post?.images?.[0] || post?.author?.profile;
+    const postAuthor = post?.author;
+    const authorName = postAuthor?.nickname
+        ? stripNicknameAt(postAuthor.nickname)
+        : postAuthor?.username;
+    const postTitle = post
+        ? post.title?.trim() || `Post by ${postAuthor?.username ?? "a creator"}`
+        : "Post";
+    const postDescription = post
+        ? truncateText(
+              post.content ||
+                  post.title ||
+                  `Read this post by ${postAuthor?.username ?? "a creator"} on khsocial.`,
+              160,
+          ) || DEFAULT_DESCRIPTION
+        : "Read a post on khsocial, the modern social network for sharing and connecting.";
+    const postPath = isValidPostId ? `/posts/${postId}` : "/posts";
+
+    useSeo({
+        title: postTitle,
+        description: postDescription,
+        path: postPath,
+        image: postImage || DEFAULT_IMAGE_PATH,
+        imageAlt: post?.title || `Post by ${postAuthor?.username ?? "khsocial creator"}`,
+        type: "article",
+        noindex: !isValidPostId || (Boolean(error) && !loading),
+        jsonLd:
+            post && !loading
+                ? {
+                      "@context": "https://schema.org",
+                      "@type": "SocialMediaPosting",
+                      headline: post.title || `Post by ${postAuthor?.username ?? "a creator"}`,
+                      articleBody: truncateText(post.content, 5000),
+                      url: absoluteUrl(`/posts/${post.id}`),
+                      datePublished: post.createdAt,
+                      dateModified: post.updatedAt || post.createdAt,
+                      ...(postImage ? { image: absoluteUrl(postImage) } : {}),
+                      author: {
+                          "@type": "Person",
+                          name: postAuthor?.username ?? "khsocial user",
+                          ...(postAuthor?.nickname
+                              ? { alternateName: postAuthor.nickname }
+                              : {}),
+                          ...(postAuthor?.profile
+                              ? { image: absoluteUrl(postAuthor.profile) }
+                              : {}),
+                          ...(authorName
+                              ? { url: absoluteUrl(`/${authorName}`) }
+                              : {}),
+                      },
+                      interactionStatistic: {
+                          "@type": "InteractionCounter",
+                          interactionType: { "@type": "LikeAction" },
+                          userInteractionCount: post.like ?? 0,
+                      },
+                  }
+                : undefined,
+    });
 
     return (
         <main className="min-h-screen bg-slate-50 dark:bg-slate-950">

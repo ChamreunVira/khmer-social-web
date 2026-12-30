@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /saved
+Disallow: /profile/edit
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://khsocial.app/sitemap.xml

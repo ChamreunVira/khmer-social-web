@@ -6,6 +6,7 @@ import { userService } from "../service/userService";
 import { AppContextProvider } from "../context/appContext";
 import Navbar from "../components/Navbar";
 import VerifiedBadge from "../components/VerifiedBadge";
+import { useSeo } from "../lib/seo";
 
 interface ProfileFormState {
     username: string;
@@ -34,6 +35,13 @@ const ProfileForm = () => {
     const navigate = useNavigate();
     const context = useContext(AppContextProvider);
     const currentUser = context?.userProfile ?? null;
+
+    useSeo({
+        title: "Edit Profile",
+        description: "Update your khsocial profile, personal details, and verification badge.",
+        path: "/profile/edit",
+        noindex: true,
+    });
 
     const [form, setForm] = useState<ProfileFormState>(emptyForm);
     const [initialForm, setInitialForm] = useState<ProfileFormState>(emptyForm);

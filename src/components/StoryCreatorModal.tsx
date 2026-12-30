@@ -4,6 +4,8 @@ import { toast } from "react-toastify";
 import type { StoryResponse } from "../types/story";
 import { storyService } from "../service/storyService";
 import { getApiErrorMessage } from "../lib/apiError";
+import { buildUploadConfig } from "../lib/axios";
+import { optimizeStoryImage } from "../lib/mediaOptimizer";
 
 interface StoryCreatorModalProps {
     onClose: () => void;
@@ -33,6 +35,8 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     const [audioFile, setAudioFile] = useState<File | null>(null);
     const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [isOptimizing, setIsOptimizing] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const audioInputRef = useRef<HTMLInputElement>(null);
 
@@ -61,18 +65,27 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         };
     }, [onClose, saving]);
 
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const picked = e.target.files?.[0];
+        e.target.value = "";
         if (!picked) return;
         if (!picked.type.startsWith("image/")) {
             toast.error("Please select an image file.");
             return;
         }
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        setFile(picked);
-        setPreviewUrl(URL.createObjectURL(picked));
-        setMode("image");
-        e.target.value = "";
+
+        setIsOptimizing(true);
+        try {
+            const optimized = await optimizeStoryImage(picked);
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            setFile(optimized);
+            setPreviewUrl(URL.createObjectURL(optimized));
+            setMode("image");
+        } catch {
+            toast.error("Could not process that image. Please try another one.");
+        } finally {
+            setIsOptimizing(false);
+        }
     };
 
     const clearImage = () => {
@@ -108,12 +121,15 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     };
 
     const canSubmit =
-        !saving && (mode === "image" ? Boolean(file) : Boolean(caption.trim()));
+        !saving &&
+        !isOptimizing &&
+        (mode === "image" ? Boolean(file) : Boolean(caption.trim()));
 
     const handlePublish = async () => {
         if (!canSubmit) return;
         try {
             setSaving(true);
+            setUploadProgress(0);
             const form = new FormData();
             form.append("type", mode);
             if (caption.trim()) form.append("caption", caption.trim());
@@ -124,7 +140,10 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             }
             if (audioFile) form.append("audio", audioFile);
 
-            const response = await storyService.create(form);
+            const response = await storyService.create(
+                form,
+                buildUploadConfig({ onProgress: setUploadProgress }),
+            );
             if (!response.success || !response.data) {
                 throw new Error(response.message || "Failed to post story");
             }
@@ -135,6 +154,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             toast.error(getApiErrorMessage(error, "Failed to post story"));
         } finally {
             setSaving(false);
+            setUploadProgress(0);
         }
     };
 
@@ -237,11 +257,18 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                             ) : (
                                 <button
                                     type="button"
+                                    disabled={isOptimizing || saving}
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="w-full aspect-[9/10] max-h-64 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 transition-colors"
+                                    className="w-full aspect-[9/10] max-h-64 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 transition-colors disabled:opacity-60"
                                 >
-                                    <ImagePlus size={28} className="text-slate-400" />
-                                    <span className="text-sm font-medium">Choose a photo</span>
+                                    {isOptimizing ? (
+                                        <Loader2 size={28} className="animate-spin text-indigo-500" />
+                                    ) : (
+                                        <ImagePlus size={28} className="text-slate-400" />
+                                    )}
+                                    <span className="text-sm font-medium">
+                                        {isOptimizing ? "Optimizing photo..." : "Choose a photo"}
+                                    </span>
                                     <span className="text-xs text-slate-400">Uploaded to server</span>
                                 </button>
                             )}
@@ -347,7 +374,15 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="relative px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    {saving && (
+                        <div className="absolute inset-x-0 top-0 h-1 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                            <div
+                                className="h-full bg-indigo-600 transition-[width] duration-200"
+                                style={{ width: `${Math.max(uploadProgress, 5)}%` }}
+                            />
+                        </div>
+                    )}
                     <span className="text-xs text-slate-400">Expires in 24 hours</span>
                     <button
                         type="button"
@@ -358,7 +393,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                         {saving ? (
                             <>
                                 <Loader2 size={15} className="animate-spin" />
-                                Posting...
+                                {uploadProgress > 0 ? `Uploading ${uploadProgress}%` : "Posting..."}
                             </>
                         ) : (
                             <>

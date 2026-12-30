@@ -1,14 +1,15 @@
+import type { AxiosRequestConfig } from "axios";
 import { api } from "../lib/axios";
 import type { ApiResponse } from "../types/api";
-import type { AuthRequest, UserResponse } from "../types/auth";
+import type { AuthRequest, UserRequest, UserResponse } from "../types/auth";
 
 class AuthService {
     private endpoint: string;
     public constructor(endpoint : string) {
         this.endpoint = endpoint;
     }
-    public register(data: any): Promise<ApiResponse<UserResponse>> {
-        return api.post(`${this.endpoint}/register` , data);
+    public register(data: FormData | UserRequest, config?: AxiosRequestConfig): Promise<ApiResponse<UserResponse>> {
+        return api.post(`${this.endpoint}/register` , data, config);
     }
 
     public login(data: AuthRequest): Promise<ApiResponse<UserResponse>> {

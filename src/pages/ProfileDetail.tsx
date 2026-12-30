@@ -27,6 +27,13 @@ import PostCard from "../components/PostCard";
 import PostMediaGallery from "../components/PostMediaGallery";
 import VerifiedBadge from "../components/VerifiedBadge";
 import { removeCachedPost } from "../lib/postCache";
+import {
+    absoluteUrl,
+    DEFAULT_IMAGE_PATH,
+    stripNicknameAt,
+    truncateText,
+    useSeo,
+} from "../lib/seo";
 
 type ProfileTab = "posts" | "media";
 
@@ -135,6 +142,46 @@ const ProfileDetail = () => {
         () => posts.reduce((sum, p) => sum + (p.like || 0), 0),
         [posts]
     );
+
+    const profileHandle = stripNicknameAt(profileData?.nickname) || stripNicknameAt(nickname);
+    const profileTitle = profileData
+        ? `${profileData.username}${profileHandle ? ` (@${profileHandle})` : ""}`
+        : "Profile";
+    const profileDescription = profileData
+        ? profileData.bio?.trim() ||
+          `Explore ${profileData.username}'s posts, photos, and connections on khsocial.`
+        : "View a creator's profile, posts, and photos on khsocial.";
+
+    useSeo({
+        title: profileTitle,
+        description: truncateText(profileDescription, 160),
+        path: profileHandle ? `/${profileHandle}` : `/profile`,
+        image: profileData?.profile || DEFAULT_IMAGE_PATH,
+        imageAlt: profileData ? `${profileData.username} on khsocial` : "khsocial profile",
+        type: "profile",
+        noindex: notFound,
+        jsonLd:
+            profileData && !notFound
+                ? [
+                      {
+                          "@context": "https://schema.org",
+                          "@type": "ProfilePage",
+                          url: absoluteUrl(`/${profileHandle}`),
+                          mainEntity: {
+                              "@type": "Person",
+                              name: profileData.username,
+                              ...(profileData.nickname
+                                  ? { alternateName: profileData.nickname }
+                                  : {}),
+                              ...(profileData.bio ? { description: profileData.bio } : {}),
+                              ...(profileData.profile
+                                  ? { image: absoluteUrl(profileData.profile) }
+                                  : {}),
+                          },
+                      },
+                  ]
+                : undefined,
+    });
 
     if (loading) {
         return (

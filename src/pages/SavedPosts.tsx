@@ -5,12 +5,20 @@ import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
 import { AppContextProvider } from "../context/appContext";
 import { getCachedFeed, removeCachedPost } from "../lib/postCache";
+import { useSeo } from "../lib/seo";
 import type { PostResponse } from "../types/post";
 
 const SavedPosts = () => {
     const context = useContext(AppContextProvider);
     const userProfile = context?.userProfile ?? null;
     const savedPostIds = context?.savedPostIds ?? [];
+
+    useSeo({
+        title: "Saved Posts",
+        description: "Your saved posts on khsocial.",
+        path: "/saved",
+        noindex: true,
+    });
 
     const [posts, setPosts] = useState<PostResponse[]>([]);
     const [loading, setLoading] = useState(true);
