@@ -15,9 +15,55 @@ const DEFAULT_IMAGE_OPTIONS: Required<ImageOptimizeOptions> = {
 
 const UNOPTIMIZABLE_IMAGE_TYPES = new Set([
     "image/gif",
-    "image/svg+xml",
     "image/avif",
 ]);
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+] as const;
+
+export const ALLOWED_VIDEO_MIME_TYPES = [
+    "video/mp4",
+    "video/webm",
+    "video/ogg",
+    "video/quicktime",
+] as const;
+
+export const ALLOWED_IMAGE_ACCEPT = ALLOWED_IMAGE_MIME_TYPES.join(",");
+
+export const MAX_IMAGE_SOURCE_SIZE_BYTES = 20 * 1024 * 1024;
+export const MAX_PROFILE_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_POST_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_STORY_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+export const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024;
+export const MAX_POST_TOTAL_SIZE_BYTES = 100 * 1024 * 1024;
+export const LARGE_VIDEO_WARNING_BYTES = 50 * 1024 * 1024;
+
+const isAllowedVideoFile = (file: File): boolean =>
+    (ALLOWED_VIDEO_MIME_TYPES as readonly string[]).includes(file.type);
+
+export const isAllowedImageFile = (file: File): boolean =>
+    (ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(file.type);
+
+export const validateImageFile = (
+    file: File,
+    options: { label?: string; maxSourceBytes?: number } = {},
+): string | null => {
+    const label = options.label ?? "Image";
+    if (!isAllowedImageFile(file)) {
+        return `${label} must be a JPEG, PNG, WebP, GIF, or AVIF image.`;
+    }
+    const maxSourceBytes = options.maxSourceBytes ?? MAX_IMAGE_SOURCE_SIZE_BYTES;
+    if (file.size > maxSourceBytes) {
+        const maxMegabytes = Math.round(maxSourceBytes / (1024 * 1024));
+        return `${label} is too large. Please choose one under ${maxMegabytes} MB.`;
+    }
+    return null;
+};
 
 interface LoadedImage {
     source: CanvasImageSource;
@@ -86,7 +132,7 @@ const renameForMime = (fileName: string, mimeType: string): string => {
 
 /**
  * Resize and recompress an image in the browser before upload.
- * GIFs, SVGs, and AVIFs are returned untouched.
+ * GIFs and AVIFs are returned untouched.
  */
 export const optimizeImage = async (
     file: File,
@@ -159,13 +205,13 @@ export const optimizeStoryImage = (file: File): Promise<File> =>
 export const optimizeProfileImage = (file: File): Promise<File> =>
     optimizeImage(file, { maxWidth: 640, maxHeight: 640, quality: 0.85, skipUnderBytes: 80 * 1024 });
 
-export const MAX_VIDEO_SIZE_BYTES = 250 * 1024 * 1024;
-export const LARGE_VIDEO_WARNING_BYTES = 50 * 1024 * 1024;
-
 export const validateVideoFile = (file: File): string | null => {
     if (!file.type.startsWith("video/")) return null;
+    if (!isAllowedVideoFile(file)) {
+        return "Please choose an MP4, WebM, OGG, or MOV video.";
+    }
     if (file.size > MAX_VIDEO_SIZE_BYTES) {
-        return "That video is too large. Please upload a video under 250 MB.";
+        return "That video is too large. Please upload a video 100 MB or smaller.";
     }
     return null;
 };

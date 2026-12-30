@@ -83,6 +83,7 @@ const StoriesBar: React.FC = () => {
                 caption: story.caption,
                 bgColor: story.bgColor,
                 audioUrl: story.audioUrl,
+                youtubeVideoId: story.youtubeVideoId,
                 createdAt: createdMs,
                 isOwn,
             };
@@ -148,7 +149,9 @@ const StoriesBar: React.FC = () => {
                     <div className="flex items-start gap-3 overflow-x-auto pb-1 custom-scrollbar">
                         {storyGroups.map((group, idx) => {
                             const hasUnviewed = group.items.some((item) => !viewedIds.has(item.id));
-                            const hasAudio = group.items.some((item) => Boolean(item.audioUrl));
+                            const hasAudio = group.items.some(
+                                (item) => Boolean(item.audioUrl || item.youtubeVideoId),
+                            );
                             return (
                                 <button
                                     key={group.authorId}

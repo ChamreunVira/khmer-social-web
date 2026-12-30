@@ -1,10 +1,15 @@
 import React, { useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
+import { ALLOWED_IMAGE_MIME_TYPES, ALLOWED_VIDEO_MIME_TYPES } from '../lib/mediaOptimizer';
 
 interface FileDropzoneProps {
     sendFiles: (files: File[]) => void;
     isMinimal?: boolean;
 }
+
+const ACCEPTED_MEDIA_TYPES: Record<string, string[]> = Object.fromEntries(
+    [...ALLOWED_IMAGE_MIME_TYPES, ...ALLOWED_VIDEO_MIME_TYPES].map((mimeType) => [mimeType, []]),
+);
 
 const FileDropzone: React.FC<FileDropzoneProps> = ({ sendFiles, isMinimal = false }) => {
     const onDrop = useCallback((acceptedFiles: File[]) => {
@@ -14,10 +19,7 @@ const FileDropzone: React.FC<FileDropzoneProps> = ({ sendFiles, isMinimal = fals
     const { getInputProps, getRootProps, isDragActive } = useDropzone({
         onDrop,
         multiple: true,
-        accept: {
-            "image/*": [],
-            "video/*": [],
-        },
+        accept: ACCEPTED_MEDIA_TYPES,
     });
 
     return (

@@ -12,6 +12,7 @@ import {
 import { toast } from "react-toastify";
 import type { StoryGroup } from "../types/story";
 import VerifiedBadge from "./VerifiedBadge";
+import YouTubeAudioPlayer from "./YouTubeAudioPlayer";
 
 interface StoryViewerModalProps {
     groups: StoryGroup[];
@@ -46,11 +47,16 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     const [progress, setProgress] = useState(0);
     const [paused, setPaused] = useState(false);
     const [blockedAudioStoryId, setBlockedAudioStoryId] = useState<string | null>(null);
+    const [blockedYoutubeStoryId, setBlockedYoutubeStoryId] = useState<string | null>(null);
+    const [youtubeRetryToken, setYoutubeRetryToken] = useState(0);
 
     const audioRef = useRef<HTMLAudioElement>(null);
     const group = groups[groupIndex];
     const item = group?.items[itemIndex];
-    const audioBlocked = Boolean(item?.audioUrl) && blockedAudioStoryId === item?.id;
+    const hasAudio = Boolean(item?.audioUrl || item?.youtubeVideoId);
+    const audioBlocked =
+        (Boolean(item?.audioUrl) && blockedAudioStoryId === item?.id) ||
+        (Boolean(item?.youtubeVideoId) && blockedYoutubeStoryId === item?.id);
 
     const goNext = useCallback(() => {
         if (!group) return;
@@ -153,6 +159,10 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     const canDelete = Boolean(item.isOwn && onDeleteStory);
 
     const handleEnableAudio = async () => {
+        if (item?.youtubeVideoId) {
+            setYoutubeRetryToken((current) => current + 1);
+            return;
+        }
         const audio = audioRef.current;
         if (!audio || !item?.audioUrl) return;
         try {
@@ -198,6 +208,18 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                         preload="auto"
                         aria-hidden="true"
                         className="hidden"
+                    />
+                )}
+                {item.youtubeVideoId && (
+                    <YouTubeAudioPlayer
+                        key={`yt-${item.id}`}
+                        videoId={item.youtubeVideoId}
+                        paused={paused}
+                        retryToken={youtubeRetryToken}
+                        onBlockedChange={(blocked) => {
+                            setBlockedYoutubeStoryId(blocked ? item.id : null);
+                            if (!blocked) setBlockedAudioStoryId(null);
+                        }}
                     />
                 )}
 
@@ -259,13 +281,21 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                             </p>
                             <p className="text-white/75 text-[11px] flex items-center gap-1">
                                 <span>{formatTimeAgo(item.createdAt)}</span>
-                                {item.audioUrl && (
+                                {hasAudio && (
                                     <span
                                         className="inline-flex items-center gap-0.5"
-                                        title="Background audio"
+                                        title={
+                                            item.youtubeVideoId
+                                                ? "Background audio from YouTube"
+                                                : "Background audio"
+                                        }
                                     >
                                         <Music2 size={10} />
-                                        <span className="sr-only">Background audio</span>
+                                        <span className="sr-only">
+                                            {item.youtubeVideoId
+                                                ? "Background audio from YouTube"
+                                                : "Background audio"}
+                                        </span>
                                     </span>
                                 )}
                             </p>

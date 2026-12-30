@@ -5,6 +5,7 @@ export interface StoryResponse {
     caption?: string;
     bgColor?: string;
     audioUrl?: string;
+    youtubeVideoId?: string;
     createdAt: string;
     expiresAt: string;
     author: {
@@ -29,6 +30,7 @@ export interface StoryItem {
     caption?: string;
     bgColor?: string;
     audioUrl?: string;
+    youtubeVideoId?: string;
     createdAt: number;
     isOwn: boolean;
 }

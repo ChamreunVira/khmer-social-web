@@ -1,11 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Music2, Send, Trash2, Type, X } from "lucide-react";
+import { ImagePlus, Loader2, Search, Send, Trash2, Type, X, Youtube } from "lucide-react";
 import { toast } from "react-toastify";
 import type { StoryResponse } from "../types/story";
 import { storyService } from "../service/storyService";
 import { getApiErrorMessage } from "../lib/apiError";
 import { buildUploadConfig } from "../lib/axios";
-import { optimizeStoryImage } from "../lib/mediaOptimizer";
+import {
+    ALLOWED_IMAGE_ACCEPT,
+    MAX_STORY_IMAGE_SIZE_BYTES,
+    optimizeStoryImage,
+    validateImageFile,
+} from "../lib/mediaOptimizer";
+import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import {
+    isYouTubeSearchConfigured,
+    searchYouTubeMusic,
+    type YouTubeVideo,
+} from "../service/youtubeService";
 
 interface StoryCreatorModalProps {
     onClose: () => void;
@@ -21,7 +32,7 @@ const BG_PRESETS = [
     "#b45309",
 ];
 
-const MAX_AUDIO_SIZE_BYTES = 10 * 1024 * 1024;
+const MUSIC_PRESETS = ["Lofi", "Chill", "Khmer music", "Pop", "EDM", "Acoustic"];
 
 const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     onClose,
@@ -32,13 +43,16 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     const [bgColor, setBgColor] = useState(BG_PRESETS[0]);
     const [file, setFile] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-    const [audioFile, setAudioFile] = useState<File | null>(null);
-    const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
+    const [youtubeQuery, setYoutubeQuery] = useState("");
+    const debouncedYoutubeQuery = useDebouncedValue(youtubeQuery.trim(), 500);
+    const [youtubeResults, setYoutubeResults] = useState<YouTubeVideo[]>([]);
+    const [youtubeSearching, setYoutubeSearching] = useState(false);
+    const [youtubeError, setYoutubeError] = useState("");
+    const [selectedVideo, setSelectedVideo] = useState<YouTubeVideo | null>(null);
     const [saving, setSaving] = useState(false);
     const [isOptimizing, setIsOptimizing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const audioInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         return () => {
@@ -47,10 +61,52 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     }, [previewUrl]);
 
     useEffect(() => {
+        const query = debouncedYoutubeQuery;
+        if (query.length < 2) {
+            setYoutubeResults([]);
+            setYoutubeSearching(false);
+            setYoutubeError("");
+            return;
+        }
+        if (!isYouTubeSearchConfigured()) {
+            setYoutubeResults([]);
+            setYoutubeSearching(false);
+            setYoutubeError(
+                "YouTube search is not configured. Add VITE_YOUTUBE_API_KEY to enable it.",
+            );
+            return;
+        }
+
+        const controller = new AbortController();
+        let active = true;
+        setYoutubeSearching(true);
+        setYoutubeError("");
+
+        searchYouTubeMusic(query, controller.signal)
+            .then((results) => {
+                if (!active) return;
+                setYoutubeResults(results);
+                if (results.length === 0) {
+                    setYoutubeError("No playable music videos found for that search.");
+                }
+            })
+            .catch((error: unknown) => {
+                if (!active) return;
+                if (error instanceof DOMException && error.name === "AbortError") return;
+                setYoutubeResults([]);
+                setYoutubeError(
+                    error instanceof Error ? error.message : "Unable to search YouTube right now.",
+                );
+            })
+            .finally(() => {
+                if (active) setYoutubeSearching(false);
+            });
+
         return () => {
-            if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
+            active = false;
+            controller.abort();
         };
-    }, [audioPreviewUrl]);
+    }, [debouncedYoutubeQuery]);
 
     useEffect(() => {
         const prev = document.body.style.overflow;
@@ -69,14 +125,19 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         const picked = e.target.files?.[0];
         e.target.value = "";
         if (!picked) return;
-        if (!picked.type.startsWith("image/")) {
-            toast.error("Please select an image file.");
+        const imageError = validateImageFile(picked, { label: "Story image" });
+        if (imageError) {
+            toast.error(imageError);
             return;
         }
 
         setIsOptimizing(true);
         try {
             const optimized = await optimizeStoryImage(picked);
+            if (optimized.size > MAX_STORY_IMAGE_SIZE_BYTES) {
+                toast.error("Story image must be 10 MB or smaller.");
+                return;
+            }
             if (previewUrl) URL.revokeObjectURL(previewUrl);
             setFile(optimized);
             setPreviewUrl(URL.createObjectURL(optimized));
@@ -92,32 +153,6 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         setPreviewUrl(null);
         setFile(null);
-    };
-
-    const handleAudioSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const picked = e.target.files?.[0];
-        e.target.value = "";
-        if (!picked) return;
-
-        const isAudio =
-            picked.type.startsWith("audio/") ||
-            /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i.test(picked.name);
-        if (!isAudio) {
-            toast.error("Please select an audio file.");
-            return;
-        }
-        if (picked.size > MAX_AUDIO_SIZE_BYTES) {
-            toast.error("Audio must be 10 MB or smaller.");
-            return;
-        }
-
-        setAudioFile(picked);
-        setAudioPreviewUrl(URL.createObjectURL(picked));
-    };
-
-    const clearAudio = () => {
-        setAudioFile(null);
-        setAudioPreviewUrl(null);
     };
 
     const canSubmit =
@@ -138,7 +173,7 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             } else if (mode === "text") {
                 form.append("bgColor", bgColor);
             }
-            if (audioFile) form.append("audio", audioFile);
+            if (selectedVideo) form.append("youtubeVideoId", selectedVideo.id);
 
             const response = await storyService.create(
                 form,
@@ -217,15 +252,8 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*"
+                        accept={ALLOWED_IMAGE_ACCEPT}
                         onChange={handleFileSelect}
-                        hidden
-                    />
-                    <input
-                        ref={audioInputRef}
-                        type="file"
-                        accept="audio/*"
-                        onChange={handleAudioSelect}
                         hidden
                     />
 
@@ -318,57 +346,132 @@ const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                         </div>
                     )}
 
-                    {/* Optional background audio */}
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3.5 space-y-2.5">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                                    <Music2 size={15} />
-                                </span>
-                                <div className="min-w-0">
-                                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
-                                        Background audio
-                                    </p>
-                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                        Optional music for your story
-                                    </p>
-                                </div>
+                    {/* Optional background audio from YouTube */}
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3.5 space-y-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-8 h-8 rounded-full bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                                <Youtube size={16} />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                    Background audio
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Browse music from YouTube
+                                </p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => audioInputRef.current?.click()}
-                                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors"
-                            >
-                                {audioFile ? "Change" : "Add audio"}
-                            </button>
                         </div>
 
-                        {audioPreviewUrl ? (
-                            <div className="space-y-2">
-                                <audio
-                                    src={audioPreviewUrl}
-                                    controls
-                                    loop
-                                    className="w-full h-9"
+                        {selectedVideo ? (
+                            <div className="relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900">
+                                <img
+                                    src={selectedVideo.thumbnail}
+                                    alt={selectedVideo.title}
+                                    className="w-full aspect-video object-cover opacity-80"
                                 />
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                                        {audioFile?.name}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={clearAudio}
-                                        className="p-1 rounded-full text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors shrink-0"
-                                        aria-label="Remove background audio"
-                                    >
-                                        <Trash2 size={13} />
-                                    </button>
+                                <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => setSelectedVideo(null)}
+                                    className="absolute top-2 right-2 p-1.5 rounded-full bg-black/65 text-white hover:bg-black/85 transition-colors disabled:opacity-50"
+                                    aria-label="Remove background audio"
+                                >
+                                    <Trash2 size={13} />
+                                </button>
+                                <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/85 to-transparent">
+                                    <p className="text-xs font-semibold text-white line-clamp-2 leading-snug">
+                                        {selectedVideo.title}
+                                    </p>
+                                    <p className="text-[11px] text-white/70 truncate mt-0.5">
+                                        {selectedVideo.channelTitle} · YouTube
+                                    </p>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                                MP3, M4A, WAV, OGG · up to 10 MB
-                            </p>
+                            <div className="space-y-2.5">
+                                <div className="relative">
+                                    <Search
+                                        size={14}
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={youtubeQuery}
+                                        onChange={(e) => setYoutubeQuery(e.target.value)}
+                                        maxLength={120}
+                                        placeholder="Search songs, artists, or moods..."
+                                        disabled={saving}
+                                        className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60"
+                                    />
+                                    {youtubeSearching && (
+                                        <Loader2
+                                            size={14}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-500 animate-spin"
+                                        />
+                                    )}
+                                </div>
+
+                                <div className="flex flex-wrap gap-1.5">
+                                    {MUSIC_PRESETS.map((preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            disabled={saving}
+                                            onClick={() => setYoutubeQuery(preset)}
+                                            className="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-indigo-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
+                                        >
+                                            {preset}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                {youtubeError && (
+                                    <p className="text-[11px] text-rose-500 leading-relaxed">
+                                        {youtubeError}
+                                    </p>
+                                )}
+
+                                {youtubeResults.length > 0 && (
+                                    <ul className="max-h-56 overflow-y-auto custom-scrollbar rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800">
+                                        {youtubeResults.map((video) => (
+                                            <li key={video.id}>
+                                                <button
+                                                    type="button"
+                                                    disabled={saving}
+                                                    onClick={() => {
+                                                        setSelectedVideo(video);
+                                                        setYoutubeResults([]);
+                                                        setYoutubeQuery("");
+                                                        setYoutubeError("");
+                                                    }}
+                                                    className="w-full flex items-center gap-2.5 p-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors disabled:opacity-50"
+                                                >
+                                                    <img
+                                                        src={video.thumbnail}
+                                                        alt=""
+                                                        loading="lazy"
+                                                        className="w-16 h-11 rounded-lg object-cover bg-slate-200 dark:bg-slate-800 shrink-0"
+                                                    />
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block text-xs font-medium text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">
+                                                            {video.title}
+                                                        </span>
+                                                        <span className="block text-[11px] text-slate-400 truncate mt-0.5">
+                                                            {video.channelTitle}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+
+                                {!youtubeQuery.trim() && !youtubeError && (
+                                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                                        Search YouTube or pick a mood to find background music.
+                                    </p>
+                                )}
+                            </div>
                         )}
                     </div>
                 </div>

@@ -20,7 +20,10 @@ import { buildUploadConfig } from "../lib/axios";
 import { getApiErrorMessage } from "../lib/apiError";
 import {
     LARGE_VIDEO_WARNING_BYTES,
+    MAX_POST_IMAGE_SIZE_BYTES,
+    MAX_POST_TOTAL_SIZE_BYTES,
     optimizePostImage,
+    validateImageFile,
     validateVideoFile,
 } from "../lib/mediaOptimizer";
 
@@ -99,13 +102,24 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
 
         const validFiles: File[] = [];
         for (const file of accepted) {
-            const videoError = validateVideoFile(file);
-            if (videoError) {
-                toast.error(videoError);
+            if (file.type.startsWith("image/")) {
+                const imageError = validateImageFile(file);
+                if (imageError) {
+                    toast.error(imageError);
+                    continue;
+                }
+            } else if (file.type.startsWith("video/")) {
+                const videoError = validateVideoFile(file);
+                if (videoError) {
+                    toast.error(videoError);
+                    continue;
+                }
+                if (file.size > LARGE_VIDEO_WARNING_BYTES) {
+                    toast.info(`${file.name} is large — uploading may take a moment.`);
+                }
+            } else {
+                toast.error("Please choose an image or video file.");
                 continue;
-            }
-            if (file.type.startsWith("video/") && file.size > LARGE_VIDEO_WARNING_BYTES) {
-                toast.info(`${file.name} is large — uploading may take a moment.`);
             }
             validFiles.push(file);
         }
@@ -113,13 +127,29 @@ const PostModelPost: React.FC<PostModelProps> = ({ onPostCreated }) => {
 
         setIsOptimizing(true);
         try {
-            const optimized = await Promise.all(
+            const optimizedCandidates = await Promise.all(
                 validFiles.map((file) =>
                     file.type.startsWith("image/")
                         ? optimizePostImage(file)
                         : Promise.resolve(file),
                 ),
             );
+            const optimized = optimizedCandidates.filter((file) => {
+                if (file.type.startsWith("image/") && file.size > MAX_POST_IMAGE_SIZE_BYTES) {
+                    toast.error(`${file.name} is still larger than 10 MB after optimization.`);
+                    return false;
+                }
+                return true;
+            });
+            if (optimized.length === 0) return;
+
+            const currentTotalBytes = files.reduce((sum, file) => sum + file.size, 0);
+            const addedTotalBytes = optimized.reduce((sum, file) => sum + file.size, 0);
+            if (currentTotalBytes + addedTotalBytes > MAX_POST_TOTAL_SIZE_BYTES) {
+                toast.error("Total upload size for a post must be 100 MB or smaller.");
+                return;
+            }
+
             setFiles((current) => [...current, ...optimized].slice(0, MAX_FILES));
         } finally {
             setIsOptimizing(false);

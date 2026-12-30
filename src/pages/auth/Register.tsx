@@ -20,7 +20,13 @@ import {
 } from "lucide-react";
 import AuthLayout from "../../components/AuthLayout";
 import { useSeo } from "../../lib/seo";
-import { optimizeProfileImage } from "../../lib/mediaOptimizer";
+import {
+    ALLOWED_IMAGE_ACCEPT,
+    MAX_IMAGE_SOURCE_SIZE_BYTES,
+    MAX_PROFILE_IMAGE_SIZE_BYTES,
+    optimizeProfileImage,
+    validateImageFile,
+} from "../../lib/mediaOptimizer";
 
 interface RegisterFormState extends UserRequest {
     confirmPassword: string;
@@ -29,8 +35,6 @@ interface RegisterFormState extends UserRequest {
 type FieldName = keyof RegisterFormState;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB after optimization
-const MAX_RAW_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB before optimization
 
 const getPasswordStrength = (password: string) => {
     if (!password) return { score: 0, label: "", barClass: "bg-slate-200 dark:bg-slate-700", textClass: "" };
@@ -153,13 +157,12 @@ const Register: React.FC = () => {
         const file = uploadImageRef.current?.files?.[0];
         if (!file) return;
 
-        if (!file.type.startsWith("image/")) {
-            setPhotoError("Please choose an image file (JPG, PNG, or WebP).");
-            if (uploadImageRef.current) uploadImageRef.current.value = "";
-            return;
-        }
-        if (file.size > MAX_RAW_IMAGE_SIZE) {
-            setPhotoError("That image is a bit large — please pick one under 20 MB.");
+        const imageError = validateImageFile(file, {
+            label: "Profile photo",
+            maxSourceBytes: MAX_IMAGE_SOURCE_SIZE_BYTES,
+        });
+        if (imageError) {
+            setPhotoError(imageError);
             if (uploadImageRef.current) uploadImageRef.current.value = "";
             return;
         }
@@ -168,7 +171,7 @@ const Register: React.FC = () => {
         setOptimizingPhoto(true);
         try {
             const optimized = await optimizeProfileImage(file);
-            if (optimized.size > MAX_IMAGE_SIZE) {
+            if (optimized.size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
                 setPhotoError("That image is still too large — please pick a smaller one.");
                 return;
             }
@@ -324,7 +327,7 @@ const Register: React.FC = () => {
                         onChange={handleUploadImage}
                         type="file"
                         hidden
-                        accept="image/*"
+                        accept={ALLOWED_IMAGE_ACCEPT}
                     />
 
                     {/* Username */}
