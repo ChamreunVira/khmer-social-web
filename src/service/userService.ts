@@ -24,6 +24,12 @@ class UserService {
     return api.put(`${this.endpoint}/profile`, data);
   }
 
+  public async updateAvatar(file: File): Promise<ApiResponse<ProfileResponse>> {
+    const form = new FormData();
+    form.append("profile", file);
+    return api.put(`${this.endpoint}/profile/avatar`, form);
+  }
+
   public async setVerified(
     verified: boolean,
   ): Promise<ApiResponse<ProfileResponse>> {

@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const siteUrl = (env.VITE_SITE_URL || 'https://khsocial.app').replace(/\/+$/, '')
+  const siteUrl = (env.VITE_SITE_URL || 'https://khmer-social.vercel.app').replace(/\/+$/, '')
 
   return {
     plugins: [

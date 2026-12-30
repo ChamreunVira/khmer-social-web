@@ -5,4 +5,4 @@ Disallow: /profile/edit
 Disallow: /login
 Disallow: /register
 
-Sitemap: https://khsocial.app/sitemap.xml
+Sitemap: https://khmer-social.vercel.app/sitemap.xml

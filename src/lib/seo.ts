@@ -14,7 +14,7 @@ const JSON_LD_ID = "seo-jsonld";
 const getSiteUrl = (): string => {
     const configured = import.meta.env.VITE_SITE_URL as string | undefined;
     const fallback =
-        typeof window !== "undefined" ? window.location.origin : "https://khsocial.app";
+        typeof window !== "undefined" ? window.location.origin : "https://khmer-social.vercel.app";
     return (configured?.trim() || fallback).replace(/\/+$/, "");
 };
 

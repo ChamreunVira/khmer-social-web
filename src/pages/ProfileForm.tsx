@@ -1,12 +1,19 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, Loader2, MapPin, Phone, Save, User } from "lucide-react";
+import { ArrowLeft, Calendar, Camera, Loader2, MapPin, Phone, Save, User } from "lucide-react";
 import { toast } from "react-toastify";
 import { userService } from "../service/userService";
 import { AppContextProvider } from "../context/appContext";
 import Navbar from "../components/Navbar";
 import VerifiedBadge from "../components/VerifiedBadge";
 import { useSeo } from "../lib/seo";
+import {
+    ALLOWED_IMAGE_ACCEPT,
+    MAX_IMAGE_SOURCE_SIZE_BYTES,
+    MAX_PROFILE_IMAGE_SIZE_BYTES,
+    optimizeProfileImage,
+    validateImageFile,
+} from "../lib/mediaOptimizer";
 
 interface ProfileFormState {
     username: string;
@@ -50,6 +57,17 @@ const ProfileForm = () => {
     const [verified, setVerified] = useState<boolean>(false);
     const [verifying, setVerifying] = useState<boolean>(false);
     const [errors, setErrors] = useState<Partial<Record<keyof ProfileFormState, string>>>({});
+    const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+    const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+    const [avatarUploading, setAvatarUploading] = useState<boolean>(false);
+    const [avatarError, setAvatarError] = useState<string>("");
+    const avatarInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        return () => {
+            if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+        };
+    }, [avatarPreviewUrl]);
 
     useEffect(() => {
         const fetchCurrentProfile = async () => {
@@ -74,6 +92,7 @@ const ProfileForm = () => {
                     setForm(loaded);
                     setInitialForm(loaded);
                     setVerified(Boolean(p.verified));
+                    setAvatarUrl(p.profile || null);
                 }
             } catch (err: any) {
                 console.error("Failed to load profile:", err.message);
@@ -126,6 +145,50 @@ const ProfileForm = () => {
 
         setErrors(next);
         return Object.keys(next).length === 0;
+    };
+
+    const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (avatarInputRef.current) avatarInputRef.current.value = "";
+        if (!file) return;
+
+        const validationError = validateImageFile(file, {
+            label: "Profile photo",
+            maxSourceBytes: MAX_IMAGE_SOURCE_SIZE_BYTES,
+        });
+        if (validationError) {
+            setAvatarError(validationError);
+            return;
+        }
+
+        setAvatarError("");
+        setAvatarUploading(true);
+        try {
+            const optimized = await optimizeProfileImage(file);
+            if (optimized.size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
+                setAvatarError("That image is still too large — please pick a smaller one.");
+                return;
+            }
+            setAvatarPreviewUrl(URL.createObjectURL(optimized));
+            const response = await userService.updateAvatar(optimized);
+            if (response.success && response.data) {
+                setAvatarUrl(response.data.profile || null);
+                setAvatarPreviewUrl(null);
+                await context?.refreshProfile();
+                toast.success("Profile photo updated");
+            } else {
+                setAvatarPreviewUrl(null);
+                setAvatarError("Could not update your profile photo. Please try again.");
+            }
+        } catch (err: any) {
+            setAvatarPreviewUrl(null);
+            const message =
+                err?.response?.data?.message || err?.message || "Failed to update profile photo";
+            setAvatarError(message);
+            toast.error(message);
+        } finally {
+            setAvatarUploading(false);
+        }
     };
 
     const handleToggleVerify = async () => {
@@ -182,6 +245,8 @@ const ProfileForm = () => {
         }
     };
 
+    const avatarDisplay = avatarPreviewUrl || avatarUrl || currentUser?.profile || null;
+
     const inputClass = (hasError?: string) =>
         `w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none transition-colors bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-4 focus:ring-indigo-500/10 ${
             hasError
@@ -220,9 +285,9 @@ const ProfileForm = () => {
                                     {form.nickname || currentUser.email}
                                 </p>
                             </div>
-                            {currentUser.profile ? (
+                            {avatarDisplay ? (
                                 <img
-                                    src={currentUser.profile}
+                                    src={avatarDisplay}
                                     alt={currentUser.username}
                                     className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700"
                                 />
@@ -259,6 +324,72 @@ const ProfileForm = () => {
                             </div>
 
                             <div className="md:col-span-8 space-y-4">
+                                <div>
+                                    <input
+                                        ref={avatarInputRef}
+                                        type="file"
+                                        accept={ALLOWED_IMAGE_ACCEPT}
+                                        className="hidden"
+                                        onChange={handleAvatarChange}
+                                    />
+                                    <div className="flex items-center gap-4">
+                                        <button
+                                            type="button"
+                                            onClick={() => avatarInputRef.current?.click()}
+                                            disabled={avatarUploading}
+                                            aria-label="Change profile photo"
+                                            className="relative group w-20 h-20 rounded-full overflow-hidden ring-2 ring-slate-200 dark:ring-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0 disabled:cursor-wait"
+                                        >
+                                            {avatarDisplay ? (
+                                                <img
+                                                    src={avatarDisplay}
+                                                    alt="Profile photo"
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <span className="w-full h-full flex items-center justify-center text-2xl font-semibold text-slate-500 dark:text-slate-300">
+                                                    {form.username?.[0]?.toUpperCase() || "U"}
+                                                </span>
+                                            )}
+                                            <span className="absolute inset-0 bg-slate-900/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                                                {avatarUploading ? (
+                                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                                ) : (
+                                                    <Camera className="w-5 h-5" />
+                                                )}
+                                            </span>
+                                        </button>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                                                Profile photo
+                                            </p>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                                JPG, PNG, WebP, GIF or AVIF · max 5 MB
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => avatarInputRef.current?.click()}
+                                                disabled={avatarUploading}
+                                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors disabled:opacity-60"
+                                            >
+                                                {avatarUploading ? (
+                                                    <>
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                        Uploading...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Camera className="w-3.5 h-3.5" />
+                                                        Change photo
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {avatarError && (
+                                        <p className="text-xs text-rose-500 mt-2">{avatarError}</p>
+                                    )}
+                                </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5 mb-1.5">
