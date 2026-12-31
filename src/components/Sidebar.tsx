@@ -1,4 +1,4 @@
-import { Bookmark, Briefcase, Feather, Home, Settings, User, Users } from "lucide-react";
+import { Bookmark, Briefcase, Feather, Home, Settings, Store, User, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -33,6 +33,7 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
     const items: NavItem[] = [
         { icon: Home, title: "Home", path: "/", knockoutStroke: true },
         { icon: Briefcase, title: "Jobs", path: "/jobs", knockoutStroke: true },
+        { icon: Store, title: "Marketplace", path: "/marketplace", knockoutStroke: true },
         {
             icon: Bookmark,
             title: "Saved",
@@ -66,7 +67,7 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
                 <nav className="flex flex-col items-center gap-1 desk:items-start" aria-label="Main navigation">
                     {items.slice(0, 1).map((item) => {
                         const Icon = item.icon;
-                        const isActive = location.pathname === item.path;
+                        const isActive = location.pathname === item.path || (item.path !== "/" && location.pathname.startsWith(`${item.path}/`));
                         return (
                             <Link
                                 key={item.title}
@@ -104,7 +105,7 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
                     <NotificationBell variant="sidebar" />
                     {items.slice(1).map((item) => {
                         const Icon = item.icon;
-                        const isActive = location.pathname === item.path;
+                        const isActive = location.pathname === item.path || (item.path !== "/" && location.pathname.startsWith(`${item.path}/`));
                         return (
                             <Link
                                 key={item.title}

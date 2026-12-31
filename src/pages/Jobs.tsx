@@ -23,12 +23,7 @@ import BottomNav from '../components/BottomNav';
 import JobFormModal from '../components/JobFormModal';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { jobService } from '../service/jobService';
-import {
-  JOB_TYPE_OPTIONS,
-  getJobTypeLabel,
-  type JobPostItem,
-  type JobType,
-} from '../types/job';
+import { JOB_TYPE_OPTIONS, getJobTypeLabel, type JobPostItem, type JobType } from '../types/job';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatDate, formatPostTime } from '../lib/format';
@@ -65,9 +60,7 @@ const Jobs = () => {
           jobType: selectedType,
         });
         if (response.success && response.data) {
-          setJobs((prev) =>
-            append ? [...prev, ...response.data.content] : response.data.content,
-          );
+          setJobs((prev) => (append ? [...prev, ...response.data.content] : response.data.content));
           setPage(response.data.page);
           setHasMore(response.data.hasNext);
           setTotalElements(response.data.totalElements);
@@ -156,9 +149,7 @@ const Jobs = () => {
                   type="button"
                   onClick={() => setSelectedType('')}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                    selectedType === ''
-                      ? 'bg-ink text-page'
-                      : 'border border-line bg-surface text-ink hover:bg-hover'
+                    selectedType === '' ? 'bg-ink text-page' : 'border border-line bg-surface text-ink hover:bg-hover'
                   }`}
                 >
                   All
@@ -171,9 +162,7 @@ const Jobs = () => {
                       type="button"
                       onClick={() => setSelectedType(option.value)}
                       className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                        active
-                          ? 'bg-ink text-page'
-                          : 'border border-line bg-surface text-ink hover:bg-hover'
+                        active ? 'bg-ink text-page' : 'border border-line bg-surface text-ink hover:bg-hover'
                       }`}
                     >
                       {option.label}
@@ -189,10 +178,7 @@ const Jobs = () => {
             {loading ? (
               <div className="grid gap-4 md:grid-cols-2">
                 {[1, 2, 3, 4].map((n) => (
-                  <div
-                    key={n}
-                    className="animate-pulse rounded-2xl border border-line bg-surface p-5"
-                  >
+                  <div key={n} className="animate-pulse rounded-2xl border border-line bg-surface p-5">
                     <div className="flex items-start gap-3.5">
                       <div className="h-14 w-14 shrink-0 rounded-2xl bg-subtle" />
                       <div className="flex-1 space-y-2">
@@ -290,30 +276,28 @@ const Jobs = () => {
                         )}
                       </div>
 
-                      <p className="mt-3 line-clamp-2 text-sm leading-[1.6] text-muted">
-                        {job.description}
-                      </p>
+                      <p className="mt-3 line-clamp-2 text-sm leading-[1.6] text-muted">{job.description}</p>
 
                       {/* Footer row: deadline, contact icons, view arrow */}
                       <div className="mt-auto pt-4">
                         <div className="flex items-center justify-between gap-2 border-t border-line pt-3.5">
-                        <div className="flex min-w-0 items-center gap-3 text-xs text-muted">
-                          {job.deadline && (
-                            <span className="inline-flex items-center gap-1 truncate">
-                              <Calendar size={13} />
-                              Due {formatDate(job.deadline)}
+                          <div className="flex min-w-0 items-center gap-3 text-xs text-muted">
+                            {job.deadline && (
+                              <span className="inline-flex items-center gap-1 truncate">
+                                <Calendar size={13} />
+                                Due {formatDate(job.deadline)}
+                              </span>
+                            )}
+                            <span className="inline-flex items-center gap-2">
+                              {job.contactEmail && <Mail size={13} aria-label="Email available" />}
+                              {job.contactPhone && <Phone size={13} aria-label="Phone available" />}
+                              {job.contactLink && <Send size={13} aria-label="Apply link available" />}
                             </span>
-                          )}
-                          <span className="inline-flex items-center gap-2">
-                            {job.contactEmail && <Mail size={13} aria-label="Email available" />}
-                            {job.contactPhone && <Phone size={13} aria-label="Phone available" />}
-                            {job.contactLink && <Send size={13} aria-label="Apply link available" />}
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-brand">
+                            View details
+                            <ChevronRight size={14} />
                           </span>
-                        </div>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-brand">
-                          View details
-                          <ChevronRight size={14} />
-                        </span>
                         </div>
                       </div>
                     </article>
@@ -340,12 +324,7 @@ const Jobs = () => {
 
       <BottomNav />
 
-      {isJobModalOpen && (
-        <JobFormModal
-          onClose={() => setIsJobModalOpen(false)}
-          onSaved={handleJobCreated}
-        />
-      )}
+      {isJobModalOpen && <JobFormModal onClose={() => setIsJobModalOpen(false)} onSaved={handleJobCreated} />}
 
       {isPostModelOpen && <CreatePostModal onPostCreated={() => setIsPostModelOpen?.(false)} />}
     </main>
