@@ -1,17 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ChevronRight,
-  Eye,
-  ImageOff,
-  Loader2,
-  MapPin,
-  Package,
-  Plus,
-  Search,
-  Store,
-  X,
-} from 'lucide-react';
+import { ChevronRight, Eye, ImageOff, Loader2, MapPin, Package, Plus, Search, Store, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
@@ -91,9 +80,7 @@ const Marketplace = () => {
                 sort: selectedSort,
               });
         if (response.success && response.data) {
-          setListings((prev) =>
-            append ? [...prev, ...response.data.content] : response.data.content,
-          );
+          setListings((prev) => (append ? [...prev, ...response.data.content] : response.data.content));
           setPage(response.data.page);
           setHasMore(response.data.hasNext);
           setTotalElements(response.data.totalElements);
@@ -145,9 +132,7 @@ const Marketplace = () => {
   };
 
   const hasActiveFilters =
-    scope === 'all'
-      ? Boolean(debouncedQuery || selectedCategory || selectedCondition)
-      : Boolean(myStatus);
+    scope === 'all' ? Boolean(debouncedQuery || selectedCategory || selectedCondition) : Boolean(myStatus);
 
   return (
     <main className="min-h-screen w-full bg-page pb-20 md:pb-0">
@@ -169,9 +154,7 @@ const Marketplace = () => {
                 </h1>
                 <p className="mt-0.5 text-sm text-muted">
                   Buy and sell items in your community.
-                  {totalElements > 0
-                    ? ` · ${totalElements} ${totalElements === 1 ? 'listing' : 'listings'}`
-                    : ''}
+                  {totalElements > 0 ? ` · ${totalElements} ${totalElements === 1 ? 'listing' : 'listings'}` : ''}
                 </p>
               </div>
               <button
@@ -180,7 +163,7 @@ const Marketplace = () => {
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
               >
                 <Plus size={17} />
-                Sell Something
+                Sell
               </button>
             </div>
 
@@ -190,9 +173,7 @@ const Marketplace = () => {
                 type="button"
                 onClick={() => switchScope('all')}
                 className={`relative -mb-px px-3 pb-2.5 pt-1 text-sm font-semibold transition-colors ${
-                  scope === 'all'
-                    ? 'border-b-2 border-[var(--brand)] text-brand'
-                    : 'text-muted hover:text-ink'
+                  scope === 'all' ? 'border-b-2 border-[var(--brand)] text-brand' : 'text-muted hover:text-ink'
                 }`}
               >
                 Browse
@@ -201,9 +182,7 @@ const Marketplace = () => {
                 type="button"
                 onClick={() => switchScope('mine')}
                 className={`relative -mb-px px-3 pb-2.5 pt-1 text-sm font-semibold transition-colors ${
-                  scope === 'mine'
-                    ? 'border-b-2 border-[var(--brand)] text-brand'
-                    : 'text-muted hover:text-ink'
+                  scope === 'mine' ? 'border-b-2 border-[var(--brand)] text-brand' : 'text-muted hover:text-ink'
                 }`}
               >
                 My Listings
@@ -244,9 +223,7 @@ const Marketplace = () => {
                   <>
                     <select
                       value={selectedCondition}
-                      onChange={(e) =>
-                        setSelectedCondition(e.target.value as ListingCondition | '')
-                      }
+                      onChange={(e) => setSelectedCondition(e.target.value as ListingCondition | '')}
                       aria-label="Filter by condition"
                       className="h-9 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink focus:border-[var(--brand)] focus:outline-none"
                     >
@@ -316,9 +293,7 @@ const Marketplace = () => {
                         type="button"
                         onClick={() => setSelectedCategory(option.value)}
                         className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                          active
-                            ? 'bg-ink text-page'
-                            : 'border border-line bg-surface text-ink hover:bg-hover'
+                          active ? 'bg-ink text-page' : 'border border-line bg-surface text-ink hover:bg-hover'
                         }`}
                       >
                         {option.label}
@@ -335,10 +310,7 @@ const Marketplace = () => {
             {loading ? (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div
-                    key={n}
-                    className="animate-pulse overflow-hidden rounded-2xl border border-line bg-surface"
-                  >
+                  <div key={n} className="animate-pulse overflow-hidden rounded-2xl border border-line bg-surface">
                     <div className="aspect-[4/3] bg-subtle" />
                     <div className="space-y-2 p-4">
                       <div className="h-5 w-1/2 rounded-full bg-subtle" />
@@ -388,9 +360,7 @@ const Marketplace = () => {
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {listings.map((listing) => {
-                    const isOwner = Boolean(
-                      userProfile?.id && listing.seller?.userId === userProfile.id,
-                    );
+                    const isOwner = Boolean(userProfile?.id && listing.seller?.userId === userProfile.id);
                     return (
                       <article
                         key={listing.id}
@@ -457,11 +427,7 @@ const Marketplace = () => {
 
                           <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
                             <div className="flex min-w-0 items-center gap-2">
-                              <Avatar
-                                src={listing.seller?.profile}
-                                name={getDisplayName(listing.seller)}
-                                size="xs"
-                              />
+                              <Avatar src={listing.seller?.profile} name={getDisplayName(listing.seller)} size="xs" />
                               <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-ink">
                                 <span className="truncate">{getDisplayName(listing.seller)}</span>
                                 {listing.seller?.verified && <VerifiedBadge size="xs" />}
@@ -514,12 +480,7 @@ const Marketplace = () => {
 
       <BottomNav />
 
-      {isFormOpen && (
-        <MarketplaceFormModal
-          onClose={() => setIsFormOpen(false)}
-          onSaved={handleListingCreated}
-        />
-      )}
+      {isFormOpen && <MarketplaceFormModal onClose={() => setIsFormOpen(false)} onSaved={handleListingCreated} />}
 
       {isPostModelOpen && <CreatePostModal onPostCreated={() => setIsPostModelOpen?.(false)} />}
     </main>

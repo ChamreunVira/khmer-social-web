@@ -13,9 +13,6 @@ const sizes = {
   lg: 20,
 };
 
-/**
- * Facebook/Meta-style verified blue checkmark badge.
- */
 const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({ size = 'sm', className = '', title = 'Verified account' }) => {
   const px = sizes[size];
   return (

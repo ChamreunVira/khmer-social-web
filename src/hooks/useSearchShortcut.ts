@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, type RefObject } from 'react';
 
 /**
  * Focuses the given search input on Cmd/Ctrl+K, but only when that input is
@@ -8,7 +8,7 @@ import { useEffect, type RefObject } from "react";
 export function useSearchShortcut(inputRef: RefObject<HTMLInputElement | null>): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k") return;
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
 
       const input = inputRef.current;
       if (!input || input.getClientRects().length === 0) return;
@@ -17,7 +17,7 @@ export function useSearchShortcut(inputRef: RefObject<HTMLInputElement | null>):
       input.focus();
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [inputRef]);
 }

@@ -8,10 +8,6 @@ interface YouTubeAudioPlayerProps {
   onBlockedChange?: (blocked: boolean) => void;
 }
 
-/**
- * Plays a selected YouTube video as story background audio using the
- * official YouTube IFrame Player API.
- */
 const YouTubeAudioPlayer = ({ videoId, paused, retryToken = 0, onBlockedChange }: YouTubeAudioPlayerProps) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
