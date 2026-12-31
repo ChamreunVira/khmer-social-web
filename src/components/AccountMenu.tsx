@@ -139,7 +139,7 @@ const AccountMenu = ({ variant = 'sidebar', compact = false }: AccountMenuProps)
             className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-secondary transition-colors hover:bg-hover hover:text-ink"
           >
             {theme === 'dark' ? <Sun size={16} className="text-muted" /> : <Moon size={16} className="text-muted" />}
-            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
           <div className="my-1 border-t border-line" />
           <button
