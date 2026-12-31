@@ -7,10 +7,11 @@ import ProfileDetail from "../pages/ProfileDetail";
 import ProfileForm from "../pages/ProfileForm";
 import PostDetail from "../pages/PostDetail";
 import SavedPosts from "../pages/SavedPosts";
+import { NotificationProvider } from "../context/NotificationContext";
 
 const AppRoute = () => {
     return (
-        <div>
+        <NotificationProvider>
             <Routes>
                 <Route index element={<Home />} />
                 <Route path="/saved" element={<SavedPosts />} />
@@ -20,8 +21,8 @@ const AppRoute = () => {
                 <Route path="/register" element={<Register />} />
                 <Route path="/:nickname" element={<ProfileDetail />} />
             </Routes>
-            <ToastContainer position="bottom-right" autoClose={2500} newestOnTop />
-        </div>
+            <ToastContainer position="bottom-right" autoClose={3500} newestOnTop />
+        </NotificationProvider>
     );
 };
 

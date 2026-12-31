@@ -3,29 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, Loader2, UserCheck, UserPlus, FileText } from 'lucide-react';
 import { AppContextProvider } from '../context/appContext';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { useNotifications } from '../hooks/useNotifications';
+import { useNotificationsContext } from '../context/NotificationContext';
 import type { NotificationItem } from '../types/notification';
 import Avatar from './Avatar';
 import VerifiedBadge from './VerifiedBadge';
 import { formatPostTime, getDisplayName } from '../lib/format';
+import { getNotificationTarget, getNotificationText } from '../lib/notificationUtils';
 
 interface NotificationBellProps {
   variant?: 'sidebar' | 'header';
   label?: string;
 }
-
-const getNotificationText = (item: NotificationItem): string => {
-  switch (item.type) {
-    case 'FRIEND_POST':
-      return 'published a new post';
-    case 'FRIEND_REQUEST':
-      return 'sent you a friend request';
-    case 'FRIEND_ACCEPTED':
-      return 'accepted your friend request';
-    default:
-      return 'interacted with you';
-  }
-};
 
 const getNotificationIcon = (item: NotificationItem) => {
   switch (item.type) {
@@ -35,22 +23,6 @@ const getNotificationIcon = (item: NotificationItem) => {
       return <UserPlus size={11} className="text-white" />;
     case 'FRIEND_ACCEPTED':
       return <UserCheck size={11} className="text-white" />;
-  }
-};
-
-const getNotificationTarget = (item: NotificationItem): string => {
-  const actorNickname = item.actor?.nickname?.replace(/^@/, '');
-  const actorProfile = actorNickname ? `/${actorNickname}` : '/';
-
-  switch (item.type) {
-    case 'FRIEND_POST':
-      return item.referenceId ? `/posts/${item.referenceId}` : '/';
-    case 'FRIEND_REQUEST':
-      return actorProfile;
-    case 'FRIEND_ACCEPTED':
-      return actorProfile;
-    default:
-      return '/';
   }
 };
 
@@ -76,7 +48,7 @@ const NotificationBell = ({ variant = 'sidebar', label = 'Notifications' }: Noti
     markAsRead,
     markAllAsRead,
     respondToFriendRequest,
-  } = useNotifications(isLoggedIn);
+  } = useNotificationsContext();
 
   if (!isLoggedIn) return null;
 
