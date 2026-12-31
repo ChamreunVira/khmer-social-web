@@ -7,6 +7,8 @@ import ProfileDetail from "../pages/ProfileDetail";
 import ProfileForm from "../pages/ProfileForm";
 import PostDetail from "../pages/PostDetail";
 import SavedPosts from "../pages/SavedPosts";
+import Jobs from "../pages/Jobs";
+import JobDetail from "../pages/JobDetail";
 import { NotificationProvider } from "../context/NotificationContext";
 
 const AppRoute = () => {
@@ -14,6 +16,8 @@ const AppRoute = () => {
         <NotificationProvider>
             <Routes>
                 <Route index element={<Home />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/jobs/:id" element={<JobDetail />} />
                 <Route path="/saved" element={<SavedPosts />} />
                 <Route path="/posts/:id" element={<PostDetail />} />
                 <Route path="/profile/edit" element={<ProfileForm />} />

@@ -1,4 +1,4 @@
-import { Bookmark, Home, User } from "lucide-react";
+import { Bookmark, Briefcase, Home, User } from "lucide-react";
 import type { ComponentType } from "react";
 import { useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -23,6 +23,7 @@ const BottomNav = () => {
 
     const items: Item[] = [
         { icon: Home, title: "Home", path: "/" },
+        { icon: Briefcase, title: "Jobs", path: "/jobs" },
         {
             icon: Bookmark,
             title: "Saved",
@@ -37,7 +38,7 @@ const BottomNav = () => {
             className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
             aria-label="Mobile navigation"
         >
-            <div className="mx-auto grid max-w-md grid-cols-4">
+            <div className="mx-auto grid max-w-md grid-cols-5">
                 {items.map((item) => {
                     const Icon = item.icon;
                     const isActive = location.pathname === item.path;

@@ -1,4 +1,4 @@
-import { Bookmark, Feather, Home, Settings, User, Users } from "lucide-react";
+import { Bookmark, Briefcase, Feather, Home, Settings, User, Users } from "lucide-react";
 import type { ComponentType } from "react";
 import { useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -32,6 +32,7 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
 
     const items: NavItem[] = [
         { icon: Home, title: "Home", path: "/", knockoutStroke: true },
+        { icon: Briefcase, title: "Jobs", path: "/jobs", knockoutStroke: true },
         {
             icon: Bookmark,
             title: "Saved",
