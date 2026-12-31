@@ -139,9 +139,7 @@ const NotificationBell = ({ variant = 'sidebar', label = 'Notifications' }: Noti
                   <Bell size={18} />
                 </div>
                 <p className="text-sm font-semibold text-ink">No notifications yet</p>
-                <p className="mt-1 text-xs text-muted">
-                  New posts from friends and friend requests will appear here.
-                </p>
+                <p className="mt-1 text-xs text-muted">New posts from friends and friend requests will appear here.</p>
               </div>
             ) : (
               <ul className="divide-y divide-line">
@@ -179,23 +177,17 @@ const NotificationBell = ({ variant = 'sidebar', label = 'Notifications' }: Noti
                           >
                             <span className="text-[14px] text-ink">
                               <span className="font-semibold">{displayName}</span>
-                              {item.actor?.verified && (
-                                <VerifiedBadge size="xs" className="ml-1 inline-flex" />
-                              )}{' '}
+                              {item.actor?.verified && <VerifiedBadge size="xs" className="ml-1 inline-flex" />}{' '}
                               <span>{getNotificationText(item)}</span>
                             </span>
-                            <span className="mt-0.5 block text-xs text-muted">
-                              {formatPostTime(item.createdAt)}
-                            </span>
+                            <span className="mt-0.5 block text-xs text-muted">{formatPostTime(item.createdAt)}</span>
                           </button>
 
                           {item.type === 'FRIEND_REQUEST' && requestId && (
                             <div className="mt-2 flex items-center gap-2">
                               {handledState ? (
                                 <span className="text-xs font-medium text-muted">
-                                  {handledState === 'accepted'
-                                    ? 'Friend request accepted'
-                                    : 'Friend request declined'}
+                                  {handledState === 'accepted' ? 'Friend request accepted' : 'Friend request declined'}
                                 </span>
                               ) : (
                                 <>

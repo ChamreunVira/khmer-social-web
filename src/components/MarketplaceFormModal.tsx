@@ -1,16 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  DollarSign,
-  FileText,
-  ImagePlus,
-  Loader2,
-  MapPin,
-  Package,
-  Store,
-  Tag,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { DollarSign, FileText, ImagePlus, Loader2, MapPin, Package, Store, Tag, Trash2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import {
   CURRENCY_OPTIONS,
@@ -22,11 +11,7 @@ import {
 } from '../types/marketplace';
 import { marketplaceService } from '../service/marketplaceService';
 import { getApiErrorMessage } from '../lib/apiError';
-import {
-  optimizeImage,
-  validateImageFile,
-  MAX_POST_IMAGE_SIZE_BYTES,
-} from '../lib/mediaOptimizer';
+import { optimizeImage, validateImageFile, MAX_POST_IMAGE_SIZE_BYTES } from '../lib/mediaOptimizer';
 
 const MAX_LISTING_IMAGES = 6;
 
@@ -42,32 +27,20 @@ interface MarketplaceFormModalProps {
   onSaved: (listing: MarketplaceListing) => void;
 }
 
-const MarketplaceFormModal: React.FC<MarketplaceFormModalProps> = ({
-  initialListing,
-  onClose,
-  onSaved,
-}) => {
+const MarketplaceFormModal: React.FC<MarketplaceFormModalProps> = ({ initialListing, onClose, onSaved }) => {
   const isEditing = Boolean(initialListing);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const newImagesRef = useRef<NewImage[]>([]);
 
   const [title, setTitle] = useState(initialListing?.title ?? '');
   const [description, setDescription] = useState(initialListing?.description ?? '');
-  const [price, setPrice] = useState(
-    initialListing ? String(initialListing.price) : '',
-  );
+  const [price, setPrice] = useState(initialListing ? String(initialListing.price) : '');
   const [currency, setCurrency] = useState(initialListing?.currency ?? 'USD');
-  const [category, setCategory] = useState<MarketplaceCategory>(
-    initialListing?.category ?? 'ELECTRONICS',
-  );
-  const [condition, setCondition] = useState<ListingCondition>(
-    initialListing?.condition ?? 'GOOD',
-  );
+  const [category, setCategory] = useState<MarketplaceCategory>(initialListing?.category ?? 'ELECTRONICS');
+  const [condition, setCondition] = useState<ListingCondition>(initialListing?.condition ?? 'GOOD');
   const [location, setLocation] = useState(initialListing?.location ?? '');
   const [negotiable, setNegotiable] = useState(initialListing?.negotiable ?? false);
-  const [existingImages, setExistingImages] = useState<string[]>(
-    initialListing?.images ?? [],
-  );
+  const [existingImages, setExistingImages] = useState<string[]>(initialListing?.images ?? []);
   const [newImages, setNewImages] = useState<NewImage[]>([]);
   const [processingImages, setProcessingImages] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -320,11 +293,7 @@ const MarketplaceFormModal: React.FC<MarketplaceFormModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-surface text-muted transition-colors hover:border-[var(--brand)] hover:text-brand disabled:opacity-50"
                 >
-                  {processingImages ? (
-                    <Loader2 size={20} className="animate-spin" />
-                  ) : (
-                    <ImagePlus size={20} />
-                  )}
+                  {processingImages ? <Loader2 size={20} className="animate-spin" /> : <ImagePlus size={20} />}
                   <span className="text-[11px] font-semibold">Add photos</span>
                 </button>
               )}

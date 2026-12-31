@@ -21,8 +21,8 @@ interface PopupPostProps {
 
 const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsChanged }) => {
   const { id, title, content, image, images, author, createdAt, updatedAt } = post;
-    const authorName = getDisplayName(author);
-    const authorHandle = getHandle(author);
+  const authorName = getDisplayName(author);
+  const authorHandle = getHandle(author);
   const { userProfile } = useAppContext();
   const currentUserId = userProfile?.id;
 
@@ -151,7 +151,7 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                   {author?.verified && <VerifiedBadge size="xs" />}
                 </h3>
                 <p className="mt-0.5 text-xs text-muted">
-                  {authorHandle ? `${authorHandle} · ` : ""}
+                  {authorHandle ? `${authorHandle} · ` : ''}
                   {formatPostTime(updatedAt || createdAt)}
                 </p>
               </div>
@@ -159,9 +159,7 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
 
             {title && <h2 className="mb-2 text-lg font-semibold text-ink">{title}</h2>}
             {content && (
-              <p className="mb-6 whitespace-pre-wrap text-[15px] leading-relaxed text-secondary">
-                {content}
-              </p>
+              <p className="mb-6 whitespace-pre-wrap text-[15px] leading-relaxed text-secondary">{content}</p>
             )}
 
             <div className="border-t border-slate-100 dark:border-slate-800 my-5" />

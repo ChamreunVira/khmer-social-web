@@ -142,9 +142,10 @@ const JobFormModal: React.FC<JobFormModalProps> = ({ initialJob, onClose, onSave
         companyLogoFile: logoFile,
         removeLogo,
       };
-      const response = isEditing && initialJob
-        ? await jobService.updateJob(initialJob.id, payload)
-        : await jobService.createJob(payload);
+      const response =
+        isEditing && initialJob
+          ? await jobService.updateJob(initialJob.id, payload)
+          : await jobService.createJob(payload);
 
       if (!response.success || !response.data) {
         throw new Error(response.message || 'Failed to save job posting.');
@@ -390,7 +391,9 @@ const JobFormModal: React.FC<JobFormModalProps> = ({ initialJob, onClose, onSave
               maxLength={3000}
               value={requirements}
               onChange={(e) => setRequirements(e.target.value)}
-              placeholder={'Write one requirement per line, e.g.\nBachelor degree in Computer Science\nExperience with React and TypeScript\nGood English communication'}
+              placeholder={
+                'Write one requirement per line, e.g.\nBachelor degree in Computer Science\nExperience with React and TypeScript\nGood English communication'
+              }
               className="w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm leading-[1.6] text-ink placeholder:text-muted focus:border-[var(--brand)] focus:outline-none"
             />
           </label>

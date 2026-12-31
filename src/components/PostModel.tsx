@@ -1,1 +1,1 @@
-export { default } from "./CreatePostModal";
+export { default } from './CreatePostModal';

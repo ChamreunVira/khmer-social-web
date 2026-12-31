@@ -15,10 +15,7 @@ import { getWebSocketUrl } from '../lib/wsUrl';
 
 const PAGE_SIZE = 20;
 
-const mergeUniqueNotifications = (
-  current: NotificationItem[],
-  incoming: NotificationItem[],
-): NotificationItem[] => {
+const mergeUniqueNotifications = (current: NotificationItem[], incoming: NotificationItem[]): NotificationItem[] => {
   const seen = new Set(current.map((item) => item.id));
   const additions = incoming.filter((item) => {
     if (seen.has(item.id)) return false;
@@ -68,9 +65,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
         const response = await notificationService.getNotifications(pageNumber, PAGE_SIZE);
         if (response.success && response.data) {
           const content = response.data.content ?? [];
-          setNotifications((prev) =>
-            append ? mergeUniqueNotifications(prev, content) : content,
-          );
+          setNotifications((prev) => (append ? mergeUniqueNotifications(prev, content) : content));
           setPage(response.data.page);
           setHasMore(response.data.hasNext);
           setLoaded(true);
@@ -86,16 +81,12 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
 
   const markAsRead = useCallback(async (notification: NotificationItem) => {
     if (notification.isRead) return;
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === notification.id ? { ...item, isRead: true } : item)),
-    );
+    setNotifications((prev) => prev.map((item) => (item.id === notification.id ? { ...item, isRead: true } : item)));
     setUnreadCount((prev) => Math.max(0, prev - 1));
     try {
       await notificationService.markAsRead(notification.id);
     } catch (error) {
-      setNotifications((prev) =>
-        prev.map((item) => (item.id === notification.id ? { ...item, isRead: false } : item)),
-      );
+      setNotifications((prev) => prev.map((item) => (item.id === notification.id ? { ...item, isRead: false } : item)));
       setUnreadCount((prev) => prev + 1);
       toast.error(getApiErrorMessage(error, 'Could not mark notification as read.'));
     }
@@ -182,11 +173,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
             if (exists) return;
 
             notificationsRef.current = [incoming, ...notificationsRef.current];
-            setNotifications((prev) =>
-              prev.some((item) => item.id === incoming.id)
-                ? prev
-                : [incoming, ...prev],
-            );
+            setNotifications((prev) => (prev.some((item) => item.id === incoming.id) ? prev : [incoming, ...prev]));
             if (!incoming.isRead) {
               setUnreadCount((prev) => prev + 1);
             }
