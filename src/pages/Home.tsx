@@ -217,7 +217,7 @@ const Home = () => {
 
             <div className="mx-auto flex min-h-screen w-full max-w-[1230px] justify-center">
                 {/* Left Navigation Rail: icon-only 768–1199, full 1200+ */}
-                <aside className="sticky top-0 hidden h-screen w-[72px] shrink-0 border-r border-line md:block desk:w-[260px]">
+                <aside className="sticky top-0 z-40 hidden h-screen w-[72px] shrink-0 border-r border-line md:block desk:w-[260px]">
                     <Sidebar
                         onOpenFriends={() => setIsFriendsOpen(true)}
                         onOpenPost={() => setIsPostModelOpen?.(true)}

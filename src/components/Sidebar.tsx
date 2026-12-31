@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { AppContextProvider } from "../context/appContext";
 import BrandLogo from "./BrandLogo";
 import AccountMenu from "./AccountMenu";
+import NotificationBell from "./NotificationBell";
 
 type NavItem = {
     icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; stroke?: string; className?: string }>;
@@ -62,7 +63,45 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
                 </div>
 
                 <nav className="flex flex-col items-center gap-1 desk:items-start" aria-label="Main navigation">
-                    {items.map((item) => {
+                    {items.slice(0, 1).map((item) => {
+                        const Icon = item.icon;
+                        const isActive = location.pathname === item.path;
+                        return (
+                            <Link
+                                key={item.title}
+                                to={item.path}
+                                title={item.title}
+                                aria-current={isActive ? "page" : undefined}
+                                className={`relative flex h-[52px] w-[52px] items-center justify-center gap-3.5 rounded-full text-[18px] leading-tight transition-colors desk:w-fit desk:justify-start desk:px-4 ${
+                                    isActive
+                                        ? "bg-subtle font-bold text-ink"
+                                        : "font-normal text-ink hover:bg-hover"
+                                }`}
+                            >
+                                <Icon
+                                    size={24}
+                                    strokeWidth={isActive ? 1.8 : 1.75}
+                                    fill={isActive ? "currentColor" : "none"}
+                                    stroke={isActive && item.knockoutStroke ? "var(--bg-subtle)" : "currentColor"}
+                                    className="shrink-0"
+                                />
+                                <span className="sidebar-desktop-inline">{item.title}</span>
+                                {item.badge !== undefined && (
+                                    <span
+                                        className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-xs font-semibold leading-none tabular-nums desk:static desk:ml-1 ${
+                                            isActive
+                                                ? "bg-page text-ink"
+                                                : "bg-subtle text-muted"
+                                        }`}
+                                    >
+                                        {item.badge}
+                                    </span>
+                                )}
+                            </Link>
+                        );
+                    })}
+                    <NotificationBell variant="sidebar" />
+                    {items.slice(1).map((item) => {
                         const Icon = item.icon;
                         const isActive = location.pathname === item.path;
                         return (

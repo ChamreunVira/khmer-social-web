@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { Search, Users, X } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import AccountMenu from "./AccountMenu";
+import NotificationBell from "./NotificationBell";
 
 interface NavbarProps {
     onOpenFriends?: () => void;
@@ -74,7 +75,8 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = "" }) => {
                     )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1">
+                    {isLoggedIn && <NotificationBell variant="header" />}
                     {onOpenFriends && isLoggedIn && (
                         <button
                             type="button"
