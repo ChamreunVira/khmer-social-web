@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, Loader2, UserCheck, UserPlus, FileText } from 'lucide-react';
 import { AppContextProvider } from '../context/appContext';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { useNotificationsContext } from '../context/NotificationContext';
+import { useNotificationsContext } from '../context/notificationContext';
 import type { NotificationItem } from '../types/notification';
 import Avatar from './Avatar';
 import VerifiedBadge from './VerifiedBadge';

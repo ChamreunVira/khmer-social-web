@@ -1,8 +1,9 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { AppContextProvider } from './appContext';
+import { NotificationContext, type NotificationContextValue } from './notificationContext';
 import { notificationService } from '../service/notificationService';
 import { friendService } from '../service/friendService';
 import type { NotificationItem } from '../types/notification';
@@ -14,23 +15,18 @@ import { getWebSocketUrl } from '../lib/wsUrl';
 
 const PAGE_SIZE = 20;
 
-export interface NotificationContextValue {
-  notifications: NotificationItem[];
-  unreadCount: number;
-  loading: boolean;
-  loaded: boolean;
-  hasMore: boolean;
-  handledRequestIds: Record<number, 'accepted' | 'rejected'>;
-  busyRequestId: number | null;
-  connected: boolean;
-  refresh: () => Promise<void>;
-  loadMore: () => Promise<void>;
-  markAsRead: (notification: NotificationItem) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  respondToFriendRequest: (notification: NotificationItem, action: 'accept' | 'reject') => Promise<void>;
-}
-
-const NotificationContext = createContext<NotificationContextValue | null>(null);
+const mergeUniqueNotifications = (
+  current: NotificationItem[],
+  incoming: NotificationItem[],
+): NotificationItem[] => {
+  const seen = new Set(current.map((item) => item.id));
+  const additions = incoming.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  return additions.length > 0 ? [...current, ...additions] : current;
+};
 
 export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const appContext = useContext(AppContextProvider);
@@ -49,6 +45,8 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
   const [connected, setConnected] = useState<boolean>(false);
 
   const clientRef = useRef<Client | null>(null);
+  const notificationsRef = useRef<NotificationItem[]>(notifications);
+  notificationsRef.current = notifications;
 
   const fetchUnreadCount = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -69,8 +67,9 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
       try {
         const response = await notificationService.getNotifications(pageNumber, PAGE_SIZE);
         if (response.success && response.data) {
+          const content = response.data.content ?? [];
           setNotifications((prev) =>
-            append ? [...prev, ...response.data.content] : response.data.content,
+            append ? mergeUniqueNotifications(prev, content) : content,
           );
           setPage(response.data.page);
           setHasMore(response.data.hasNext);
@@ -104,18 +103,16 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
 
   const markAllAsRead = useCallback(async () => {
     if (unreadCount === 0) return;
-    const prevNotifications = notifications;
-    const prevUnread = unreadCount;
     setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
     setUnreadCount(0);
     try {
       await notificationService.markAllAsRead();
     } catch (error) {
-      setNotifications(prevNotifications);
-      setUnreadCount(prevUnread);
+      await fetchPage(0, false);
+      await fetchUnreadCount();
       toast.error(getApiErrorMessage(error, 'Could not mark notifications as read.'));
     }
-  }, [notifications, unreadCount]);
+  }, [fetchPage, fetchUnreadCount, unreadCount]);
 
   const respondToFriendRequest = useCallback(
     async (notification: NotificationItem, action: 'accept' | 'reject') => {
@@ -150,6 +147,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
       setLoaded(false);
       setHasMore(false);
       setPage(0);
+      setHandledRequestIds({});
       setConnected(false);
       if (clientRef.current) {
         void clientRef.current.deactivate();
@@ -177,16 +175,19 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
         setConnected(true);
         client.subscribe('/user/queue/notifications', (frame) => {
           try {
-            const incoming = JSON.parse(frame.body) as NotificationItem;
-            let added = false;
-            setNotifications((prev) => {
-              if (prev.some((item) => item.id === incoming.id)) {
-                return prev;
-              }
-              added = true;
-              return [incoming, ...prev];
-            });
-            if (added && !incoming.isRead) {
+            const incoming = JSON.parse(frame.body) as NotificationItem | null;
+            if (!incoming || typeof incoming.id !== 'number') return;
+
+            const exists = notificationsRef.current.some((item) => item.id === incoming.id);
+            if (exists) return;
+
+            notificationsRef.current = [incoming, ...notificationsRef.current];
+            setNotifications((prev) =>
+              prev.some((item) => item.id === incoming.id)
+                ? prev
+                : [incoming, ...prev],
+            );
+            if (!incoming.isRead) {
               setUnreadCount((prev) => prev + 1);
             }
 
@@ -267,12 +268,4 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
-};
-
-export const useNotificationsContext = (): NotificationContextValue => {
-  const ctx = useContext(NotificationContext);
-  if (!ctx) {
-    throw new Error('useNotificationsContext must be used inside NotificationProvider');
-  }
-  return ctx;
 };

@@ -1,4 +1,4 @@
-import { api } from "../lib/axios";
+import { apiGet, apiPost } from "../lib/axios";
 import type { ApiResponse, CursorPageResponse } from "../types/api";
 import type { PostRequest, PostResponse, PostUpdate } from "../types/post";
 import { BaseService } from "./baseService";
@@ -10,30 +10,32 @@ export interface FeedParams {
     signal?: AbortSignal;
 }
 
-class PostService extends BaseService<PostResponse , PostRequest , PostUpdate> {
-    private endPoint: string;
-    public constructor(endPoint: string) {
-        super(endPoint)
-        this.endPoint = endPoint;
-    }
-    public toggleLike(id: number) {
-        return api.post(`${this.endPoint}/${id}/like`);
+class PostService extends BaseService<PostResponse, PostRequest, PostUpdate> {
+    public constructor(endpoint: string) {
+        super(endpoint);
     }
 
-    public getFeed(params: FeedParams = {}): Promise<ApiResponse<CursorPageResponse<PostResponse>>> {
+    public toggleLike(id: number): Promise<void> {
+        return apiPost<void>(`${this.endpoint}/${id}/like`);
+    }
+
+    public getFeed(
+        params: FeedParams = {},
+    ): Promise<ApiResponse<CursorPageResponse<PostResponse>>> {
         const searchParams = new URLSearchParams();
         if (params.cursor != null) searchParams.set("cursor", String(params.cursor));
         if (params.limit != null) searchParams.set("limit", String(params.limit));
         const query = params.query?.trim();
         if (query) searchParams.set("q", query);
         const queryString = searchParams.toString();
-        return api.get(`${this.endPoint}/feed${queryString ? `?${queryString}` : ""}`, {
-            signal: params.signal,
-        });
+        return apiGet<ApiResponse<CursorPageResponse<PostResponse>>>(
+            `${this.endpoint}/feed${queryString ? `?${queryString}` : ""}`,
+            { signal: params.signal },
+        );
     }
 
     public getPostsByUserId(userId: number): Promise<ApiResponse<PostResponse[]>> {
-        return api.get(`${this.endPoint}/user/${userId}`);
+        return apiGet<ApiResponse<PostResponse[]>>(`${this.endpoint}/user/${userId}`);
     }
 }
 

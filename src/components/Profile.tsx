@@ -2,6 +2,7 @@ import React, { useContext } from "react";
 import { AppContextProvider } from "../context/appContext";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import { getProfilePath } from "../lib/routes";
 
 interface ProfileProps {
     onOpenProfile?: (userId: number) => void;
@@ -13,11 +14,7 @@ const Profile: React.FC<ProfileProps> = () => {
     const navigate = useNavigate();
 
     const handleProfileClick = () => {
-        if (userProfile?.nickname) {
-            navigate(`/${userProfile.nickname.replace(/^@/, "")}`);
-        } else {
-            navigate("/profile/edit");
-        }
+        navigate(getProfilePath(userProfile?.nickname) ?? "/profile/edit");
     };
 
     return (

@@ -4,6 +4,7 @@ import { useContext } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AppContextProvider } from "../context/appContext";
 import AccountMenu from "./AccountMenu";
+import { getProfilePath } from "../lib/routes";
 
 type Item = {
     icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; className?: string }>;
@@ -17,9 +18,7 @@ const BottomNav = () => {
     const context = useContext(AppContextProvider);
     const userProfile = context?.userProfile ?? null;
     const savedCount = context?.savedPostIds?.length ?? 0;
-    const profilePath = userProfile?.nickname
-        ? `/${userProfile.nickname.replace(/^@/, "")}`
-        : "/profile/edit";
+    const profilePath = getProfilePath(userProfile?.nickname) ?? "/profile/edit";
 
     const items: Item[] = [
         { icon: Home, title: "Home", path: "/" },

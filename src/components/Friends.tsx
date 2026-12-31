@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { friendService } from "../service/friendService";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
@@ -8,6 +8,7 @@ import VerifiedBadge from "./VerifiedBadge";
 import ConfirmDialog from "./ConfirmDialog";
 import Avatar from "./Avatar";
 import { getDisplayName } from "../lib/format";
+import { getApiErrorMessage } from "../lib/apiError";
 
 interface FriendsProps {
     onSelectUser?: (userId: number) => void;
@@ -25,7 +26,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
     const [showAllSuggestions, setShowAllSuggestions] = useState(false);
     const [friendToRemove, setFriendToRemove] = useState<FriendResponse | null>(null);
 
-    const fetchFriendsData = async () => {
+    const fetchFriendsData = useCallback(async () => {
         if (!userProfile?.id) return;
         try {
             const [friendList, pendingList, suggestionList] = await Promise.all([
@@ -42,12 +43,11 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             setPending([]);
             setSuggestions([]);
         }
-    };
+    }, [userProfile?.id]);
 
     useEffect(() => {
-        fetchFriendsData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [userProfile?.id]);
+        void fetchFriendsData();
+    }, [fetchFriendsData]);
 
     const handleAccept = async (requestId: number) => {
         setLoading(true);
@@ -56,11 +56,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             toast.success("Friend request accepted");
             fetchFriendsData();
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to accept request";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to accept request"));
         } finally {
             setLoading(false);
         }
@@ -73,11 +69,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             toast.success("Request declined");
             setPending((prev) => prev.filter((p) => p.id !== requestId));
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to reject request";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to reject request"));
         } finally {
             setLoading(false);
         }
@@ -91,11 +83,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             toast.success("Accepted all requests");
             fetchFriendsData();
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to accept all requests";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to accept all requests"));
             fetchFriendsData();
         } finally {
             setLoading(false);
@@ -110,11 +98,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             toast.success("Cleared requests");
             fetchFriendsData();
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to reject all requests";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to reject all requests"));
             fetchFriendsData();
         } finally {
             setLoading(false);
@@ -127,11 +111,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             toast.success("Friend request sent");
             setSentRequests((prev) => (prev.includes(receiverId) ? prev : [...prev, receiverId]));
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to send request";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to send request"));
         }
     };
 
@@ -144,11 +124,7 @@ const Friends: React.FC<FriendsProps> = ({ onSelectUser }) => {
             setFriendToRemove(null);
             fetchFriendsData();
         } catch (e: unknown) {
-            const err = e as { response?: { data?: { message?: string } | string }; message?: string };
-            const errorMsg = err.response?.data && typeof err.response.data === "object"
-                ? err.response.data.message
-                : (err.response?.data as string | undefined) || err.message || "Failed to remove friend";
-            toast.error(errorMsg);
+            toast.error(getApiErrorMessage(e, "Failed to remove friend"));
         } finally {
             setLoading(false);
         }

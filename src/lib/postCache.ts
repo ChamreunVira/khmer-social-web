@@ -103,3 +103,12 @@ export const invalidateFeed = () => {
 export const invalidateComments = (postId: number) => {
     commentsByPost.delete(postId);
 };
+
+export const clearPostCache = () => {
+    feed = null;
+    feedFetchedAt = 0;
+    feedRequest = null;
+    postsById.clear();
+    commentsByPost.clear();
+    commentRequests.clear();
+};

@@ -1,4 +1,4 @@
-import { api } from '../lib/axios';
+import { apiDelete, apiGet, apiPost, apiPut } from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 import type { JobPostItem, JobPostPage, JobPostPayload, JobType } from '../types/job';
 
@@ -24,30 +24,32 @@ const buildFormData = (payload: JobPostPayload): FormData => {
 };
 
 export const jobService = {
-  getJobs: async (params: {
-    page?: number;
-    size?: number;
-    q?: string;
-    jobType?: JobType | '';
-  } = {}): Promise<ApiResponse<JobPostPage>> => {
+  getJobs: (
+    params: {
+      page?: number;
+      size?: number;
+      q?: string;
+      jobType?: JobType | '';
+    } = {},
+  ): Promise<ApiResponse<JobPostPage>> => {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,
       size: params.size ?? 12,
     };
     if (params.q?.trim()) query.q = params.q.trim();
     if (params.jobType) query.jobType = params.jobType;
-    return (await api.get('/jobs', { params: query })) as unknown as ApiResponse<JobPostPage>;
+    return apiGet<ApiResponse<JobPostPage>>('/jobs', { params: query });
   },
 
-  getJobById: async (id: number): Promise<ApiResponse<JobPostItem>> =>
-    (await api.get(`/jobs/${id}`)) as unknown as ApiResponse<JobPostItem>,
+  getJobById: (id: number): Promise<ApiResponse<JobPostItem>> =>
+    apiGet<ApiResponse<JobPostItem>>(`/jobs/${id}`),
 
-  createJob: async (payload: JobPostPayload): Promise<ApiResponse<JobPostItem>> =>
-    (await api.post('/jobs', buildFormData(payload))) as unknown as ApiResponse<JobPostItem>,
+  createJob: (payload: JobPostPayload): Promise<ApiResponse<JobPostItem>> =>
+    apiPost<ApiResponse<JobPostItem>>('/jobs', buildFormData(payload)),
 
-  updateJob: async (id: number, payload: JobPostPayload): Promise<ApiResponse<JobPostItem>> =>
-    (await api.put(`/jobs/${id}`, buildFormData(payload))) as unknown as ApiResponse<JobPostItem>,
+  updateJob: (id: number, payload: JobPostPayload): Promise<ApiResponse<JobPostItem>> =>
+    apiPut<ApiResponse<JobPostItem>>(`/jobs/${id}`, buildFormData(payload)),
 
-  deleteJob: async (id: number): Promise<ApiResponse<void>> =>
-    (await api.delete(`/jobs/${id}`)) as unknown as ApiResponse<void>,
+  deleteJob: (id: number): Promise<ApiResponse<void>> =>
+    apiDelete<ApiResponse<void>>(`/jobs/${id}`),
 };

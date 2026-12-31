@@ -1,27 +1,25 @@
-import { api } from "../lib/axios";
+import { apiDelete, apiGet, apiPost } from "../lib/axios";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 
 export const friendService = {
-  sendRequest: async (receiverId: number): Promise<string> =>
-    (await api.post(`/friends/request/${receiverId}`)) as unknown as string,
+  sendRequest: (receiverId: number): Promise<string> =>
+    apiPost<string>(`/friends/request/${receiverId}`),
 
-  accept: async (requestId: number): Promise<string> =>
-    (await api.post(`/friends/accept/${requestId}`)) as unknown as string,
+  accept: (requestId: number): Promise<string> =>
+    apiPost<string>(`/friends/accept/${requestId}`),
 
-  reject: async (requestId: number): Promise<string> =>
-    (await api.post(`/friends/reject/${requestId}`)) as unknown as string,
+  reject: (requestId: number): Promise<string> =>
+    apiPost<string>(`/friends/reject/${requestId}`),
 
   getFriends: async (userId: number): Promise<FriendResponse[]> =>
-    ((await api.get(`/friends/${userId}`)) as unknown as FriendResponse[]) || [],
+    (await apiGet<FriendResponse[]>(`/friends/${userId}`)) ?? [],
 
   getPending: async (userId: number): Promise<FriendSenderResponse[]> =>
-    ((await api.get(`/friends/pending/${userId}`)) as unknown as FriendSenderResponse[]) || [],
+    (await apiGet<FriendSenderResponse[]>(`/friends/pending/${userId}`)) ?? [],
 
   getSuggestions: async (): Promise<FriendResponse[]> =>
-    ((await api.get('/friends/suggestions')) as unknown as FriendResponse[]) || [],
+    (await apiGet<FriendResponse[]>("/friends/suggestions")) ?? [],
 
-  deleteFriend: async (friendId: number): Promise<string> =>
-    (await api.delete(`/friends/${friendId}`)) as unknown as string,
+  deleteFriend: (friendId: number): Promise<string> =>
+    apiDelete<string>(`/friends/${friendId}`),
 };
-
-

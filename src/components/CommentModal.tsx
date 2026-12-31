@@ -2,7 +2,7 @@ import type React from 'react';
 import { Check, Pencil, Send, Trash2, X } from 'lucide-react';
 import type { PostResponse } from '../types/post';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ComemntRequest, CommentResponse } from '../types/comment';
+import type { CommentRequest, CommentResponse } from '../types/comment';
 import { commentService } from '../service/commentService';
 import { getCachedComments, invalidateComments } from '../lib/postCache';
 import PostMediaGallery from './PostMediaGallery';
@@ -26,7 +26,7 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
   const { userProfile } = useAppContext();
   const currentUserId = userProfile?.id;
 
-  const [data, setData] = useState<ComemntRequest>({
+  const [data, setData] = useState<CommentRequest>({
     content: '',
   });
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -98,8 +98,7 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
   const handleDeleteComment = async (commentId: number) => {
     try {
       setBusyCommentId(commentId);
-      const response = await commentService.delete(commentId);
-      if (response && !response.success) throw new Error(response.message || 'Unable to delete comment');
+      await commentService.delete(commentId);
       const nextComments = comments.filter((comment) => comment.id !== commentId);
       setComments(nextComments);
       onCommentsChangedRef.current?.(nextComments);

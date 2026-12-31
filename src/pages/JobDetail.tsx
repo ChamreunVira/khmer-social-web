@@ -32,7 +32,9 @@ import { jobService } from '../service/jobService';
 import { getJobTypeLabel, type JobPostItem } from '../types/job';
 import { useAppContext } from '../context/appContext';
 import { getApiErrorMessage } from '../lib/apiError';
-import { formatDate, formatPostTime, getDisplayName } from '../lib/format';
+import { formatDate, formatPostTime, getDisplayName, isEmailLike } from '../lib/format';
+import { getSafeHttpUrl, getSafePhoneNumber } from '../lib/url';
+import { getProfilePath } from '../lib/routes';
 
 const parseRequirementLines = (raw?: string | null): string[] => {
   if (!raw) return [];
@@ -106,10 +108,13 @@ const JobDetail = () => {
 
   const isOwner = Boolean(job && userProfile?.id && job.author?.userId === userProfile.id);
   const requirementLines = parseRequirementLines(job?.requirements);
-  const authorRoute = job?.author?.nickname
-    ? `/${job.author.nickname.replace(/^@/, '')}`
-    : undefined;
-  const hasContact = Boolean(job?.contactEmail || job?.contactPhone || job?.contactLink);
+  const authorRoute = getProfilePath(job?.author?.nickname) ?? undefined;
+  const safeContactLink = getSafeHttpUrl(job?.contactLink);
+  const safeContactEmail = job?.contactEmail && isEmailLike(job.contactEmail)
+    ? job.contactEmail.trim()
+    : null;
+  const safeContactPhone = getSafePhoneNumber(job?.contactPhone);
+  const hasContact = Boolean(safeContactLink || safeContactEmail || safeContactPhone);
 
   return (
     <main className="min-h-screen w-full bg-page pb-20 md:pb-0">
@@ -295,9 +300,9 @@ const JobDetail = () => {
 
                   {hasContact ? (
                     <div className="flex flex-wrap gap-3">
-                      {job.contactLink && (
+                      {safeContactLink && (
                         <a
-                          href={job.contactLink}
+                          href={safeContactLink}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
@@ -306,22 +311,22 @@ const JobDetail = () => {
                           Apply / Message
                         </a>
                       )}
-                      {job.contactEmail && (
+                      {safeContactEmail && (
                         <a
-                          href={`mailto:${job.contactEmail}?subject=${encodeURIComponent(`Application for ${job.title}`)}`}
+                          href={`mailto:${safeContactEmail}?subject=${encodeURIComponent(`Application for ${job.title}`)}`}
                           className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-hover"
                         >
                           <Mail size={16} className="text-muted" />
-                          {job.contactEmail}
+                          {safeContactEmail}
                         </a>
                       )}
-                      {job.contactPhone && (
+                      {safeContactPhone && (
                         <a
-                          href={`tel:${job.contactPhone}`}
+                          href={`tel:${safeContactPhone}`}
                           className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-hover"
                         >
                           <Phone size={16} className="text-muted" />
-                          {job.contactPhone}
+                          {job?.contactPhone}
                         </a>
                       )}
                     </div>

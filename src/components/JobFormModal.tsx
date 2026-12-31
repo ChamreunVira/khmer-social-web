@@ -21,6 +21,9 @@ import { toast } from 'react-toastify';
 import { JOB_TYPE_OPTIONS, type JobPostItem, type JobType } from '../types/job';
 import { jobService } from '../service/jobService';
 import { getApiErrorMessage } from '../lib/apiError';
+import { isEmailLike } from '../lib/format';
+import { getSafeHttpUrl, getSafePhoneNumber } from '../lib/url';
+import { ALLOWED_IMAGE_ACCEPT, validateImageFile } from '../lib/mediaOptimizer';
 
 interface JobFormModalProps {
   initialJob?: JobPostItem | null;
@@ -73,12 +76,13 @@ const JobFormModal: React.FC<JobFormModalProps> = ({ initialJob, onClose, onSave
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file for the company logo.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Company logo must be 5 MB or smaller.');
+    const validationError = validateImageFile(file, {
+      label: 'Company logo',
+      maxSourceBytes: 5 * 1024 * 1024,
+    });
+    if (validationError) {
+      toast.error(validationError);
+      e.target.value = '';
       return;
     }
     if (logoPreview && logoPreview.startsWith('blob:')) {
@@ -105,6 +109,18 @@ const JobFormModal: React.FC<JobFormModalProps> = ({ initialJob, onClose, onSave
     e.preventDefault();
     if (!title.trim() || !companyName.trim() || !location.trim() || !description.trim()) {
       toast.error('Please fill in title, company, location, and job description.');
+      return;
+    }
+    if (contactEmail.trim() && !isEmailLike(contactEmail)) {
+      toast.error('Please enter a valid contact email address.');
+      return;
+    }
+    if (contactPhone.trim() && !getSafePhoneNumber(contactPhone)) {
+      toast.error('Please enter a valid contact phone number.');
+      return;
+    }
+    if (contactLink.trim() && !getSafeHttpUrl(contactLink)) {
+      toast.error('Contact link must start with http:// or https://.');
       return;
     }
 
@@ -196,7 +212,7 @@ const JobFormModal: React.FC<JobFormModalProps> = ({ initialJob, onClose, onSave
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={ALLOWED_IMAGE_ACCEPT}
                   className="hidden"
                   onChange={handleLogoChange}
                 />

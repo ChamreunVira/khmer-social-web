@@ -31,6 +31,7 @@ import PostMediaGallery from "../components/PostMediaGallery";
 import VerifiedBadge from "../components/VerifiedBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { getDisplayName, getHandle } from "../lib/format";
+import { getApiErrorMessage } from "../lib/apiError";
 import { removeCachedPost } from "../lib/postCache";
 import {
     absoluteUrl,
@@ -125,9 +126,9 @@ const ProfileDetail = () => {
                 if (Array.isArray(friendsList)) {
                     setIsFriend(friendsList.some((f) => f.userId === userId));
                 }
-            } catch (err: any) {
+            } catch (err: unknown) {
                 if (!active) return;
-                console.error("Failed to fetch user profile:", err.message);
+                console.error("Failed to fetch user profile:", err);
                 setNotFound(true);
             } finally {
                 if (active) setLoading(false);
@@ -147,8 +148,8 @@ const ProfileDetail = () => {
             await friendService.sendRequest(profileData.id);
             setIsPending(true);
             toast.success("Friend request sent");
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to send request");
+        } catch (e: unknown) {
+            toast.error(getApiErrorMessage(e, "Failed to send request"));
         } finally {
             setActionLoading(false);
         }
@@ -162,8 +163,8 @@ const ProfileDetail = () => {
             toast.info("Friend removed");
             setIsFriend(false);
             setConfirmRemove(false);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to remove friend");
+        } catch (e: unknown) {
+            toast.error(getApiErrorMessage(e, "Failed to remove friend"));
         } finally {
             setActionLoading(false);
         }

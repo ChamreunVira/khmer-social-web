@@ -2,7 +2,7 @@ export interface ApiSuccess<T> {
     success: boolean,
     message: string,
     data: T,
-    timestamp: Date
+    timestamp: string
 };
 
 export type ApiError = Omit<ApiSuccess<unknown> , "data">;

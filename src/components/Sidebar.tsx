@@ -6,6 +6,7 @@ import { AppContextProvider } from "../context/appContext";
 import BrandLogo from "./BrandLogo";
 import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
+import { getProfilePath } from "../lib/routes";
 
 type NavItem = {
     icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; stroke?: string; className?: string }>;
@@ -27,8 +28,7 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
     const savedCount = context?.savedPostIds?.length ?? 0;
     const setIsPostModelOpen = context?.setIsPostModelOpen;
 
-    const nickname = userProfile?.nickname;
-    const profilePath = nickname ? `/${nickname.replace(/^@/, "")}` : "/profile/edit";
+    const profilePath = getProfilePath(userProfile?.nickname) ?? "/profile/edit";
 
     const items: NavItem[] = [
         { icon: Home, title: "Home", path: "/", knockoutStroke: true },

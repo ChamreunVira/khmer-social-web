@@ -50,12 +50,15 @@ export const loadYouTubeIframeApi = (): Promise<YouTubeApi> => {
         const existingScript = document.querySelector<HTMLScriptElement>(
             'script[src="https://www.youtube.com/iframe_api"]',
         );
-        if (existingScript) return;
+        // If a script exists but the API/loader promise is not available, the
+        // previous load failed or was blocked; remove it so retries work.
+        existingScript?.remove();
 
         const script = document.createElement("script");
         script.src = "https://www.youtube.com/iframe_api";
         script.async = true;
         script.onerror = () => {
+            script.remove();
             apiPromise = null;
             reject(new Error("Unable to load the YouTube player."));
         };

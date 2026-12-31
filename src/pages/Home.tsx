@@ -21,6 +21,9 @@ import PostSkeleton from "../components/PostSkeleton";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { useInfinitePosts } from "../hooks/useInfinitePosts";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
+import { useSearchShortcut } from "../hooks/useSearchShortcut";
+import { SEARCH_SHORTCUT_LABEL } from "../lib/platform";
+import { getProfilePath } from "../lib/routes";
 import { getApiErrorMessage } from "../lib/apiError";
 import { getDisplayName } from "../lib/format";
 import {
@@ -36,11 +39,6 @@ type FeedTab = "all" | "friends" | "popular" | "media";
 
 const FEED_PAGE_SIZE = 10;
 
-const isAppleDevice =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
-const SEARCH_SHORTCUT = isAppleDevice ? "⌘K" : "Ctrl K";
-
 const Home = () => {
     const [friends, setFriends] = useState<FriendResponse[]>([]);
     const [pending, setPending] = useState<FriendSenderResponse[]>([]);
@@ -52,6 +50,7 @@ const Home = () => {
     const [posting, setPosting] = useState(false);
 
     const searchInputRef = useRef<HTMLInputElement>(null);
+    useSearchShortcut(searchInputRef);
     const {
         userProfile,
         isPostModelOpen,
@@ -84,17 +83,6 @@ const Home = () => {
         updatePost,
         removePost,
     } = useInfinitePosts(debouncedSearchQuery, FEED_PAGE_SIZE);
-
-    useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-                e.preventDefault();
-                searchInputRef.current?.focus();
-            }
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, []);
 
     useEffect(() => {
         if (!userProfile?.id) return;
@@ -130,11 +118,9 @@ const Home = () => {
 
     const handleTabChange = useCallback(
         (tab: FeedTab) => {
-            if (tab === activeTab) return;
             setActiveTab(tab);
-            void reload();
         },
-        [activeTab, reload]
+        [],
     );
 
     const handlePostDeleted = useCallback(
@@ -199,9 +185,7 @@ const Home = () => {
         return posts;
     }, [posts, activeTab, friendUserIds, userProfile?.id]);
 
-    const profileRoute = userProfile?.nickname
-        ? `/${userProfile.nickname.replace(/^@/, "")}`
-        : "/profile/edit";
+    const profileRoute = getProfilePath(userProfile?.nickname) ?? "/profile/edit";
 
     const tabs: { id: FeedTab; label: string }[] = [
         { id: "all", label: "For you" },
@@ -429,7 +413,7 @@ const Home = () => {
                             </button>
                         ) : (
                             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-muted">
-                                {SEARCH_SHORTCUT}
+                                {SEARCH_SHORTCUT_LABEL}
                             </kbd>
                         )}
                     </div>

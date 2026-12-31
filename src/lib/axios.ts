@@ -1,5 +1,11 @@
-import axios, { type AxiosError, type AxiosInstance, type AxiosProgressEvent, type AxiosRequestConfig, type AxiosResponse } from 'axios';
-import { getToken } from '../utils/tokenManager';
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type AxiosProgressEvent,
+  type AxiosRequestConfig,
+} from 'axios';
+import { getToken, removeToken } from '../utils/tokenManager';
+import { notifyUnauthorized } from './authEvents';
 
 const baseUrl = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrender.com/api/v1';
 
@@ -33,7 +39,7 @@ export const buildUploadConfig = ({
     : undefined,
 });
 
-export const api: AxiosInstance = axios.create({
+const http: AxiosInstance = axios.create({
   baseURL: baseUrl,
   timeout: DEFAULT_TIMEOUT_MS,
   withCredentials: true,
@@ -42,7 +48,7 @@ export const api: AxiosInstance = axios.create({
   },
 });
 
-api.interceptors.request.use(
+http.interceptors.request.use(
   (config) => {
     const token = getToken();
     if (token) {
@@ -60,7 +66,51 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
-api.interceptors.response.use(
-  (response: AxiosResponse) => response.data,
-  (error: AxiosError) => Promise.reject(error),
+http.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url ?? '';
+    const isAuthEndpoint = requestUrl.startsWith('/auth/');
+
+    if (status === 401 && !isAuthEndpoint) {
+      removeToken();
+      notifyUnauthorized();
+    }
+
+    return Promise.reject(error);
+  },
 );
+
+/**
+ * Typed request helper that unwraps Axios' `AxiosResponse` so callers receive
+ * the response body directly instead of relying on `as unknown as` casts.
+ */
+export const apiRequest = async <T>(config: AxiosRequestConfig): Promise<T> => {
+  const response = await http.request<T>(config);
+  return response.data;
+};
+
+export const apiGet = <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
+  apiRequest<T>({ ...config, method: 'GET', url });
+
+export const apiPost = <T>(
+  url: string,
+  data?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> => apiRequest<T>({ ...config, method: 'POST', url, data });
+
+export const apiPut = <T>(
+  url: string,
+  data?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> => apiRequest<T>({ ...config, method: 'PUT', url, data });
+
+export const apiPatch = <T>(
+  url: string,
+  data?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> => apiRequest<T>({ ...config, method: 'PATCH', url, data });
+
+export const apiDelete = <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
+  apiRequest<T>({ ...config, method: 'DELETE', url });

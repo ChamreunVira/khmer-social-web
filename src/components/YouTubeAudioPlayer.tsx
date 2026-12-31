@@ -35,7 +35,7 @@ const YouTubeAudioPlayer = ({
         readyRef.current = false;
         const container = hostRef.current;
         if (!container) return;
-        container.innerHTML = "";
+        container.replaceChildren();
 
         loadYouTubeIframeApi()
             .then((YT) => {

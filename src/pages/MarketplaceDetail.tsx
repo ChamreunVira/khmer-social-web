@@ -38,6 +38,7 @@ import {
 import { useAppContext } from '../context/appContext';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatPostTime, getDisplayName } from '../lib/format';
+import { getProfilePath } from '../lib/routes';
 import { useSeo } from '../lib/seo';
 
 const MarketplaceDetail = () => {
@@ -160,11 +161,10 @@ const MarketplaceDetail = () => {
   const isOwner = Boolean(
     listing && userProfile?.id && listing.seller?.userId === userProfile.id,
   );
-  const sellerRoute = listing?.seller?.nickname
-    ? `/${listing.seller.nickname.replace(/^@/, '')}`
-    : listing?.seller?.username
-      ? `/${listing.seller.username.replace(/^@/, '')}`
-      : undefined;
+  const sellerRoute =
+    getProfilePath(listing?.seller?.nickname) ??
+    getProfilePath(listing?.seller?.username) ??
+    undefined;
 
   return (
     <main className="min-h-screen w-full bg-page pb-20 md:pb-0">

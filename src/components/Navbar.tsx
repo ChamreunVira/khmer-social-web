@@ -1,21 +1,18 @@
 import type React from "react";
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useRef } from "react";
 import { AppContextProvider } from "../context/appContext";
 import { Link } from "react-router-dom";
 import { Search, Users, X } from "lucide-react";
 import BrandLogo from "./BrandLogo";
 import AccountMenu from "./AccountMenu";
 import NotificationBell from "./NotificationBell";
+import { SEARCH_SHORTCUT_LABEL } from "../lib/platform";
+import { useSearchShortcut } from "../hooks/useSearchShortcut";
 
 interface NavbarProps {
     onOpenFriends?: () => void;
     className?: string;
 }
-
-const isAppleDevice =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
-const SEARCH_SHORTCUT = isAppleDevice ? "⌘K" : "Ctrl K";
 
 const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = "" }) => {
     const context = useContext(AppContextProvider);
@@ -24,17 +21,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = "" }) => {
     const searchQuery = context?.searchQuery ?? "";
     const setSearchQuery = context?.setSearchQuery;
     const searchInputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-                e.preventDefault();
-                searchInputRef.current?.focus();
-            }
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, []);
+    useSearchShortcut(searchInputRef);
 
     return (
         <header
@@ -70,7 +57,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = "" }) => {
                         </button>
                     ) : (
                         <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-line bg-surface px-1.5 py-0.5 text-xs font-medium text-muted">
-                            {SEARCH_SHORTCUT}
+                            {SEARCH_SHORTCUT_LABEL}
                         </kbd>
                     )}
                 </div>

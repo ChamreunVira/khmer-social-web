@@ -1,7 +1,7 @@
 import type React from "react";
 import { useContext, useState } from "react";
 import type { AuthRequest } from "../../types/auth";
-import { atuhService } from "../../service/authService";
+import { authService } from "../../service/authService";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
 import { AppContextProvider } from "../../context/appContext";
@@ -9,6 +9,7 @@ import { Mail, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { removeToken, setToken } from "../../utils/tokenManager";
 import AuthLayout from "../../components/AuthLayout";
 import { useSeo } from "../../lib/seo";
+import { getApiErrorMessage } from "../../lib/apiError";
 
 const Login: React.FC = () => {
     const [data, setData] = useState<AuthRequest>({
@@ -37,18 +38,21 @@ const Login: React.FC = () => {
         setLoading(true);
 
         try {
-            const response = await atuhService.login(data);
+            const response = await authService.login(data);
             if (response.success) {
                 const token = response.data?.token;
                 if (token) setToken(token);
                 context?.setIsLoggedIn(true);
                 context?.setUserProfile(response.data);
                 toast.success("Welcome back!");
-                navigate("/");
+                navigate("/", { replace: true });
+            } else {
+                removeToken();
+                toast.error(response.message || "Invalid email or password.");
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             removeToken();
-            toast.error(err?.response?.data?.message || "Invalid email or password.");
+            toast.error(getApiErrorMessage(err, "Invalid email or password."));
         } finally {
             setLoading(false);
         }

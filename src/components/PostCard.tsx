@@ -37,6 +37,7 @@ import VerifiedBadge from "./VerifiedBadge";
 import { getApiErrorMessage } from "../lib/apiError";
 import Avatar from "./Avatar";
 import { formatPostTime, getDisplayName, getHandle } from "../lib/format";
+import { getPostPath, getProfilePath } from "../lib/routes";
 
 interface PostCardProps extends PostResponse {
     variant?: "card" | "stream";
@@ -140,7 +141,7 @@ const PostCard: React.FC<PostCardProps> = ({
     };
 
     const handleCopyLink = async () => {
-        const shareUrl = `${window.location.origin}/posts/${id}`;
+        const shareUrl = `${window.location.origin}${postPath}`;
         try {
             if (navigator.clipboard) {
                 await navigator.clipboard.writeText(shareUrl);
@@ -156,7 +157,7 @@ const PostCard: React.FC<PostCardProps> = ({
     };
 
     const handleShare = async () => {
-        const shareUrl = `${window.location.origin}/posts/${id}`;
+        const shareUrl = `${window.location.origin}${postPath}`;
         const shareData = { title: title || "khsocial post", text: content || title, url: shareUrl };
         try {
             if (navigator.share) {
@@ -226,7 +227,8 @@ const PostCard: React.FC<PostCardProps> = ({
     const isSelf = currentUserId
         ? author?.userId === currentUserId
         : Boolean(currentUserProfile?.id) && author?.userId === currentUserProfile?.id;
-    const authorRoute = author?.nickname ? `/${author.nickname.replace(/^@/, "")}` : undefined;
+    const authorRoute = getProfilePath(author?.nickname) ?? undefined;
+    const postPath = getPostPath(id);
 
     return (
         <>
@@ -295,7 +297,7 @@ const PostCard: React.FC<PostCardProps> = ({
                                         type="button"
                                         onClick={() => {
                                             setMenuOpen(false);
-                                            navigate(`/posts/${id}`);
+                                            navigate(postPath);
                                         }}
                                         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-hover"
                                     >
@@ -409,7 +411,7 @@ const PostCard: React.FC<PostCardProps> = ({
                         <div className="space-y-1.5">
                             {title && (
                                 <h2
-                                    onClick={() => navigate(`/posts/${id}`)}
+                                    onClick={() => navigate(postPath)}
                                     className="cursor-pointer text-[15px] font-semibold leading-[1.6] text-ink transition-colors hover:text-brand"
                                 >
                                     {title}

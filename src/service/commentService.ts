@@ -1,26 +1,30 @@
-import { api } from "../lib/axios";
+import { apiDelete, apiGet, apiPost, apiPut } from "../lib/axios";
 import type { ApiResponse } from "../types/api";
-import type { ComemntRequest, CommentResponse } from "../types/comment";
+import type { CommentRequest, CommentResponse } from "../types/comment";
 import { BaseService } from "./baseService";
 
-class CommentService
- extends BaseService<CommentResponse , ComemntRequest , ComemntRequest> {
-    private endPoint: string;
-    public constructor(endPoint: string) {
-        super(endPoint);
-        this.endPoint = endPoint;
+class CommentService extends BaseService<CommentResponse, CommentRequest, CommentRequest> {
+    public constructor(endpoint: string) {
+        super(endpoint);
     }
-    public comment(postId: number, data: ComemntRequest): Promise<ApiResponse<CommentResponse>> {
-        return api.post(`${this.endPoint}/${postId}/comments`, data);
+
+    public comment(postId: number, data: CommentRequest): Promise<ApiResponse<CommentResponse>> {
+        return apiPost<ApiResponse<CommentResponse>>(`${this.endpoint}/${postId}/comments`, data);
     }
+
     public allComment(postId: number): Promise<ApiResponse<CommentResponse[]>> {
-        return api.get(`${this.endPoint}/${postId}/comments`);
+        return apiGet<ApiResponse<CommentResponse[]>>(`${this.endpoint}/${postId}/comments`);
     }
-    public override update(id: number | string, data: ComemntRequest): Promise<ApiResponse<CommentResponse>> {
-        return api.put(`${this.endPoint}/comments/${id}` , data);
+
+    public override update(
+        id: number | string,
+        data: CommentRequest,
+    ): Promise<ApiResponse<CommentResponse>> {
+        return apiPut<ApiResponse<CommentResponse>>(`${this.endpoint}/comments/${id}`, data);
     }
-    public override delete(id: number): Promise<ApiResponse<null>> {
-        return api.delete(`${this.endPoint}/comments/${id}`);
+
+    public override delete(id: number | string): Promise<void> {
+        return apiDelete<void>(`${this.endpoint}/comments/${id}`);
     }
 }
 

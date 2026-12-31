@@ -1,4 +1,5 @@
 import type { NotificationItem } from '../types/notification';
+import { getPostPath, getProfilePath } from './routes';
 
 export const getNotificationText = (item: NotificationItem): string => {
   switch (item.type) {
@@ -14,12 +15,11 @@ export const getNotificationText = (item: NotificationItem): string => {
 };
 
 export const getNotificationTarget = (item: NotificationItem): string => {
-  const actorNickname = item.actor?.nickname?.replace(/^@/, '');
-  const actorProfile = actorNickname ? `/${actorNickname}` : '/';
+  const actorProfile = getProfilePath(item.actor?.nickname) ?? '/';
 
   switch (item.type) {
     case 'FRIEND_POST':
-      return item.referenceId ? `/posts/${item.referenceId}` : '/';
+      return item.referenceId ? getPostPath(item.referenceId) : '/';
     case 'FRIEND_REQUEST':
       return actorProfile;
     case 'FRIEND_ACCEPTED':

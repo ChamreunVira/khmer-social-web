@@ -1,4 +1,4 @@
-import { api } from '../lib/axios';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 import type {
   ListingCondition,
@@ -29,17 +29,19 @@ const buildFormData = (payload: MarketplaceListingPayload): FormData => {
 };
 
 export const marketplaceService = {
-  getListings: async (params: {
-    page?: number;
-    size?: number;
-    q?: string;
-    category?: MarketplaceCategory | '';
-    condition?: ListingCondition | '';
-    minPrice?: number;
-    maxPrice?: number;
-    status?: ListingStatus | '';
-    sort?: MarketplaceSort;
-  } = {}): Promise<ApiResponse<MarketplacePage>> => {
+  getListings: (
+    params: {
+      page?: number;
+      size?: number;
+      q?: string;
+      category?: MarketplaceCategory | '';
+      condition?: ListingCondition | '';
+      minPrice?: number;
+      maxPrice?: number;
+      status?: ListingStatus | '';
+      sort?: MarketplaceSort;
+    } = {},
+  ): Promise<ApiResponse<MarketplacePage>> => {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,
       size: params.size ?? 12,
@@ -51,42 +53,46 @@ export const marketplaceService = {
     if (params.maxPrice !== undefined) query.maxPrice = params.maxPrice;
     if (params.status) query.status = params.status;
     if (params.sort) query.sort = params.sort;
-    return (await api.get('/marketplace', { params: query })) as unknown as ApiResponse<MarketplacePage>;
+    return apiGet<ApiResponse<MarketplacePage>>('/marketplace', { params: query });
   },
 
-  getMyListings: async (params: {
-    page?: number;
-    size?: number;
-    status?: ListingStatus | '';
-  } = {}): Promise<ApiResponse<MarketplacePage>> => {
+  getMyListings: (
+    params: {
+      page?: number;
+      size?: number;
+      status?: ListingStatus | '';
+    } = {},
+  ): Promise<ApiResponse<MarketplacePage>> => {
     const query: Record<string, string | number> = {
       page: params.page ?? 0,
       size: params.size ?? 12,
     };
     if (params.status) query.status = params.status;
-    return (await api.get('/marketplace/mine', { params: query })) as unknown as ApiResponse<MarketplacePage>;
+    return apiGet<ApiResponse<MarketplacePage>>('/marketplace/mine', { params: query });
   },
 
-  getListingById: async (id: number): Promise<ApiResponse<MarketplaceListing>> =>
-    (await api.get(`/marketplace/${id}`)) as unknown as ApiResponse<MarketplaceListing>,
+  getListingById: (id: number): Promise<ApiResponse<MarketplaceListing>> =>
+    apiGet<ApiResponse<MarketplaceListing>>(`/marketplace/${id}`),
 
-  createListing: async (payload: MarketplaceListingPayload): Promise<ApiResponse<MarketplaceListing>> =>
-    (await api.post('/marketplace', buildFormData(payload))) as unknown as ApiResponse<MarketplaceListing>,
+  createListing: (
+    payload: MarketplaceListingPayload,
+  ): Promise<ApiResponse<MarketplaceListing>> =>
+    apiPost<ApiResponse<MarketplaceListing>>('/marketplace', buildFormData(payload)),
 
-  updateListing: async (
+  updateListing: (
     id: number,
     payload: MarketplaceListingPayload,
   ): Promise<ApiResponse<MarketplaceListing>> =>
-    (await api.put(`/marketplace/${id}`, buildFormData(payload))) as unknown as ApiResponse<MarketplaceListing>,
+    apiPut<ApiResponse<MarketplaceListing>>(`/marketplace/${id}`, buildFormData(payload)),
 
-  updateStatus: async (
+  updateStatus: (
     id: number,
     status: ListingStatus,
   ): Promise<ApiResponse<MarketplaceListing>> =>
-    (await api.patch(`/marketplace/${id}/status`, null, {
+    apiPatch<ApiResponse<MarketplaceListing>>(`/marketplace/${id}/status`, null, {
       params: { status },
-    })) as unknown as ApiResponse<MarketplaceListing>,
+    }),
 
-  deleteListing: async (id: number): Promise<ApiResponse<void>> =>
-    (await api.delete(`/marketplace/${id}`)) as unknown as ApiResponse<void>,
+  deleteListing: (id: number): Promise<ApiResponse<void>> =>
+    apiDelete<ApiResponse<void>>(`/marketplace/${id}`),
 };

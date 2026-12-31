@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { UserRequest } from '../../types/auth';
-import { atuhService } from '../../service/authService';
+import { authService } from '../../service/authService';
 import { toast } from 'react-toastify';
 import { Link, useNavigate } from 'react-router-dom';
 import defaultProfile from '../../../src/assets/default-profile.jpg';
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import AuthLayout from '../../components/AuthLayout';
 import { useSeo } from '../../lib/seo';
+import { getApiErrorMessage } from '../../lib/apiError';
 import {
   ALLOWED_IMAGE_ACCEPT,
   MAX_IMAGE_SOURCE_SIZE_BYTES,
@@ -242,15 +243,16 @@ const Register: React.FC = () => {
     }
 
     try {
-      const response = await atuhService.register(form);
+      const response = await authService.register(form);
       if (response.success) {
         toast.success('Account created! Welcome aboard — please sign in.');
         navigate('/login');
       }
-    } catch (err: any) {
-      const message =
-        err?.response?.data?.message ||
-        "We couldn't create your account right now. Please double-check your details and try again.";
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(
+        err,
+        "We couldn't create your account right now. Please double-check your details and try again.",
+      );
       setServerError(message);
       toast.error(message);
     } finally {

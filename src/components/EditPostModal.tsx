@@ -3,6 +3,7 @@ import { Loader2, Save, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { postService } from "../service/PostService";
 import { useClickOutside } from "../hooks/useClickOutside";
+import { getApiErrorMessage } from "../lib/apiError";
 
 interface EditPostModalProps {
     postId: number;
@@ -44,8 +45,8 @@ const EditPostModal: React.FC<EditPostModalProps> = ({
             toast.success("Post updated!");
             onSaved({ title: title.trim(), content: content.trim() });
             onClose();
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || err?.message || "Failed to update post.");
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, "Failed to update post."));
         } finally {
             setSaving(false);
         }

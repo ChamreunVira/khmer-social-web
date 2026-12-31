@@ -1,21 +1,21 @@
-import { api } from "../lib/axios";
+import type { AxiosRequestConfig } from "axios";
+import { apiDelete, apiGet, apiPost } from "../lib/axios";
 import type { ApiResponse } from "../types/api";
 import type { StoryResponse } from "../types/story";
-import type { AxiosRequestConfig } from "axios";
 
 class StoryService {
     private endpoint = "/stories";
 
     public getAll(): Promise<ApiResponse<StoryResponse[]>> {
-        return api.get(this.endpoint);
+        return apiGet<ApiResponse<StoryResponse[]>>(this.endpoint);
     }
 
     public create(data: FormData, config?: AxiosRequestConfig): Promise<ApiResponse<StoryResponse>> {
-        return api.post(this.endpoint, data, config);
+        return apiPost<ApiResponse<StoryResponse>>(this.endpoint, data, config);
     }
 
     public delete(id: number): Promise<void> {
-        return api.delete(`${this.endpoint}/${id}`);
+        return apiDelete<void>(`${this.endpoint}/${id}`);
     }
 }
 

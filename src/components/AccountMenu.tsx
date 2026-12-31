@@ -2,12 +2,14 @@ import { useContext, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Moon, Pencil, Sun, User } from "lucide-react";
 import { AppContextProvider } from "../context/appContext";
-import { atuhService } from "../service/authService";
+import { authService } from "../service/authService";
 import { removeToken } from "../utils/tokenManager";
 import { useClickOutside } from "../hooks/useClickOutside";
 import Avatar from "./Avatar";
 import VerifiedBadge from "./VerifiedBadge";
 import { getDisplayName, getHandle } from "../lib/format";
+import { clearPostCache } from "../lib/postCache";
+import { getProfilePath } from "../lib/routes";
 
 interface AccountMenuProps {
     variant?: "sidebar" | "header" | "bottom";
@@ -45,21 +47,20 @@ const AccountMenu = ({ variant = "sidebar", compact = false }: AccountMenuProps)
 
     const displayName = getDisplayName(userProfile);
     const handle = getHandle(userProfile);
-    const profilePath = userProfile.nickname
-        ? `/${userProfile.nickname.replace(/^@/, "")}`
-        : "/profile/edit";
+    const profilePath = getProfilePath(userProfile.nickname) ?? "/profile/edit";
 
     const handleLogout = async () => {
         try {
-            await atuhService.logout();
+            await authService.logout();
         } catch (e) {
             console.error("Logout error:", e);
         } finally {
             removeToken();
+            clearPostCache();
             setIsLoggedIn?.(false);
             setUserProfile?.(null);
             setOpen(false);
-            navigate("/login");
+            navigate("/login", { replace: true });
         }
     };
 

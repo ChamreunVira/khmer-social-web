@@ -1,4 +1,4 @@
-export interface ComemntRequest {
+export interface CommentRequest {
     content: string
 }
 

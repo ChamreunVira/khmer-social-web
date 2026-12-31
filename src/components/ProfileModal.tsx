@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { UserResponse } from "../types/auth";
 import type { PostResponse } from "../types/post";
-import { atuhService } from "../service/authService";
+import { authService } from "../service/authService";
 import { postService } from "../service/PostService";
 import { AppContextProvider } from "../context/appContext";
 import { friendService } from "../service/friendService";
@@ -23,6 +23,8 @@ import { useNavigate } from "react-router-dom";
 import VerifiedBadge from "./VerifiedBadge";
 import ConfirmDialog from "./ConfirmDialog";
 import Avatar from "./Avatar";
+import { getApiErrorMessage } from "../lib/apiError";
+import { getProfilePath } from "../lib/routes";
 import { formatPostTime, getDisplayName, getHandle } from "../lib/format";
 
 interface UserProfileModalProps {
@@ -67,7 +69,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
             try {
                 setLoading(true);
                 const [userRes, postsRes, friendsList] = await Promise.all([
-                    atuhService.getUserById(userId),
+                    authService.getUserById(userId),
                     postService.getPostsByUserId(userId),
                     currentUser?.id ? friendService.getFriends(currentUser.id) : Promise.resolve([]),
                 ]);
@@ -100,8 +102,8 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
             await friendService.sendRequest(userId);
             setIsPending(true);
             toast.success("Friend request sent");
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to send request");
+        } catch (e: unknown) {
+            toast.error(getApiErrorMessage(e, "Failed to send request"));
         } finally {
             setActionLoading(false);
         }
@@ -115,8 +117,8 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
             toast.info("Friend removed");
             setIsFriend(false);
             setConfirmRemove(false);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || e?.response?.data || e.message || "Failed to remove friend");
+        } catch (e: unknown) {
+            toast.error(getApiErrorMessage(e, "Failed to remove friend"));
         } finally {
             setActionLoading(false);
         }
@@ -124,7 +126,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
 
     const displayName = getDisplayName(user);
     const handle = getHandle(user);
-    const profileRoute = user?.nickname ? `/${user.nickname.replace(/^@/, "")}` : undefined;
+    const profileRoute = getProfilePath(user?.nickname) ?? undefined;
 
     return (
         <div
