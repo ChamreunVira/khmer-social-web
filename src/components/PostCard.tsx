@@ -135,6 +135,12 @@ const PostCard: React.FC<PostCardProps> = ({
     }
   };
 
+  const recordShare = () => {
+    void postService.share(id).catch((error: unknown) => {
+      console.warn('Could not record post share:', error);
+    });
+  };
+
   const handleCopyLink = async () => {
     const shareUrl = `${window.location.origin}${postPath}`;
     try {
@@ -144,6 +150,7 @@ const PostCard: React.FC<PostCardProps> = ({
       } else {
         window.prompt('Copy this post link', shareUrl);
       }
+      recordShare();
     } catch {
       toast.error('Unable to copy link.');
     } finally {
@@ -157,6 +164,7 @@ const PostCard: React.FC<PostCardProps> = ({
     try {
       if (navigator.share) {
         await navigator.share(shareData);
+        recordShare();
       } else {
         await handleCopyLink();
       }

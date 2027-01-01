@@ -1,9 +1,12 @@
 import type { CommentResponse } from "./comment";
 
+export type PostVisibility = "PUBLIC" | "FRIENDS" | "PRIVATE";
+
 export interface PostResponse {
     id: number,
     title: string,
     content: string,
+    visibility?: PostVisibility,
     image?: string,
     images?: string[],
     author: {
@@ -22,6 +25,10 @@ export interface PostResponse {
 
 export type Posts = Partial<PostResponse>;
 
-export type PostRequest = Pick<PostResponse , "title" | "content">;
+export interface PostRequest {
+    title: string;
+    content: string;
+    visibility?: PostVisibility;
+}
 
 export type PostUpdate = Partial<PostRequest>;

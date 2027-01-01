@@ -1,9 +1,12 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/axios';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 import type {
   NotificationItem,
   NotificationPage,
+  NotificationPreference,
+  PushPublicKeyInfo,
   PushSubscriptionPayload,
+  UpdateNotificationPreferencesPayload,
 } from '../types/notification';
 
 export const notificationService = {
@@ -24,4 +27,17 @@ export const notificationService = {
 
   unsubscribePush: (endpoint: string): Promise<ApiResponse<void>> =>
     apiDelete<ApiResponse<void>>('/notifications/push/unsubscribe', { data: { endpoint } }),
+
+  getPushPublicKey: (): Promise<ApiResponse<PushPublicKeyInfo>> =>
+    apiGet<ApiResponse<PushPublicKeyInfo>>('/notifications/push/public-key'),
+
+  getPreferences: (): Promise<ApiResponse<NotificationPreference[]>> =>
+    apiGet<ApiResponse<NotificationPreference[]>>('/notification-preferences'),
+
+  updatePreferences: (
+    preferences: NotificationPreference[],
+  ): Promise<ApiResponse<NotificationPreference[]>> =>
+    apiPut<ApiResponse<NotificationPreference[]>>('/notification-preferences', {
+      preferences,
+    } satisfies UpdateNotificationPreferencesPayload),
 };

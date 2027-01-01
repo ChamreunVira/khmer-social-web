@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut, Moon, Pencil, Sun, User } from 'lucide-react';
+import { Bell, ChevronDown, LogOut, Moon, Pencil, Sun, User } from 'lucide-react';
 import { AppContextProvider } from '../context/appContext';
 import { authService } from '../service/authService';
 import { removeToken } from '../utils/tokenManager';
@@ -10,6 +10,7 @@ import VerifiedBadge from './VerifiedBadge';
 import { getDisplayName, getHandle } from '../lib/format';
 import { clearPostCache } from '../lib/postCache';
 import { getProfilePath } from '../lib/routes';
+import { cleanupPushOnLogout } from '../lib/push';
 
 interface AccountMenuProps {
   variant?: 'sidebar' | 'header' | 'bottom';
@@ -50,6 +51,11 @@ const AccountMenu = ({ variant = 'sidebar', compact = false }: AccountMenuProps)
   const profilePath = getProfilePath(userProfile.nickname) ?? '/profile/edit';
 
   const handleLogout = async () => {
+    try {
+      await cleanupPushOnLogout();
+    } catch (e) {
+      console.warn('Push cleanup error:', e);
+    }
     try {
       await authService.logout();
     } catch (e) {
@@ -119,6 +125,15 @@ const AccountMenu = ({ variant = 'sidebar', compact = false }: AccountMenuProps)
           >
             <User size={16} className="text-muted" />
             Profile
+          </Link>
+          <Link
+            to="/settings/notifications"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-secondary transition-colors hover:bg-hover hover:text-ink"
+          >
+            <Bell size={16} className="text-muted" />
+            Notifications
           </Link>
           <Link
             to="/profile/edit"

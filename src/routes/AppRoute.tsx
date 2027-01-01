@@ -7,6 +7,7 @@ import ProfileDetail from "../pages/ProfileDetail";
 import ProfileForm from "../pages/ProfileForm";
 import PostDetail from "../pages/PostDetail";
 import SavedPosts from "../pages/SavedPosts";
+import NotificationSettings from "../pages/NotificationSettings";
 import Jobs from "../pages/Jobs";
 import JobDetail from "../pages/JobDetail";
 import Marketplace from "../pages/Marketplace";
@@ -57,6 +58,7 @@ const AppRoute = () => {
                         <Route path="/saved" element={<SavedPosts />} />
                         <Route path="/posts/:id" element={<PostDetail />} />
                         <Route path="/profile/edit" element={<ProfileForm />} />
+                        <Route path="/settings/notifications" element={<NotificationSettings />} />
                         <Route path="/:nickname" element={<ProfileDetail />} />
                     </Route>
 

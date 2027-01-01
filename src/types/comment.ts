@@ -1,5 +1,6 @@
 export interface CommentRequest {
-    content: string
+    content: string;
+    parentCommentId?: number | null;
 }
 
 export interface CommentResponse {
@@ -12,4 +13,5 @@ export interface CommentResponse {
     username: string;
     nickname?: string;
     verified?: boolean;
+    parentCommentId?: number | null;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent, FormEvent } from 'react';
-import { AlertCircle, Globe, ImagePlus, Loader2, Play, TriangleAlert, UploadCloud, X } from 'lucide-react';
+import { AlertCircle, Globe, ImagePlus, Loader2, Lock, Play, TriangleAlert, UploadCloud, Users, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import type { PostRequest } from '../types/post';
 import { useAppContext } from '../context/appContext';
@@ -152,6 +152,7 @@ const CreatePostModal = ({ onPostCreated }: CreatePostModalProps) => {
   const [data, setData] = useState<PostRequest>({
     title: '',
     content: '',
+    visibility: 'PUBLIC',
   });
   const [files, setFiles] = useState<File[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -358,6 +359,7 @@ const CreatePostModal = ({ onPostCreated }: CreatePostModalProps) => {
     const form = new FormData();
     form.append('title', trimmedTitle);
     form.append('content', data.content.trim());
+    form.append('visibility', data.visibility ?? 'PUBLIC');
     files.forEach((file) => form.append('files', file));
 
     try {
@@ -579,10 +581,30 @@ const CreatePostModal = ({ onPostCreated }: CreatePostModalProps) => {
                   <Avatar src={userProfile?.profile} name={authorName} size="md" />
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="max-w-full truncate text-[15px] font-semibold text-ink">{authorName}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-secondary">
-                      <Globe size={12} />
-                      Public
-                    </span>
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-secondary focus-within:outline-2 focus-within:outline-[var(--brand)]">
+                      {data.visibility === 'PRIVATE' ? (
+                        <Lock size={12} />
+                      ) : data.visibility === 'FRIENDS' ? (
+                        <Users size={12} />
+                      ) : (
+                        <Globe size={12} />
+                      )}
+                      <select
+                        value={data.visibility ?? 'PUBLIC'}
+                        onChange={(e) =>
+                          setData((prev) => ({
+                            ...prev,
+                            visibility: e.target.value as PostRequest['visibility'],
+                          }))
+                        }
+                        aria-label="Post visibility"
+                        className="cursor-pointer appearance-none bg-transparent text-xs font-medium text-secondary outline-none"
+                      >
+                        <option value="PUBLIC">Public</option>
+                        <option value="FRIENDS">Friends</option>
+                        <option value="PRIVATE">Only me</option>
+                      </select>
+                    </label>
                   </div>
                 </div>
 

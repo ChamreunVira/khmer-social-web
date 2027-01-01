@@ -6,6 +6,7 @@ export interface NotificationContextValue {
   unreadCount: number;
   loading: boolean;
   loaded: boolean;
+  error: string | null;
   hasMore: boolean;
   handledRequestIds: Record<number, "accepted" | "rejected">;
   busyRequestId: number | null;

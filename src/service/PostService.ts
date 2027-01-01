@@ -19,6 +19,10 @@ class PostService extends BaseService<PostResponse, PostRequest, PostUpdate> {
         return apiPost<void>(`${this.endpoint}/${id}/like`);
     }
 
+    public share(id: number): Promise<void> {
+        return apiPost<void>(`${this.endpoint}/${id}/share`);
+    }
+
     public getFeed(
         params: FeedParams = {},
     ): Promise<ApiResponse<CursorPageResponse<PostResponse>>> {

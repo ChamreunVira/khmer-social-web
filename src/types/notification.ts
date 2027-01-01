@@ -1,4 +1,14 @@
-export type NotificationType = 'FRIEND_POST' | 'FRIEND_REQUEST' | 'FRIEND_ACCEPTED' | 'CHAT_MESSAGE';
+export type NotificationType =
+  | 'FRIEND_POST'
+  | 'FRIEND_SHARE'
+  | 'POST_LIKE'
+  | 'POST_COMMENT'
+  | 'COMMENT_REPLY'
+  | 'MENTION'
+  | 'POST_SHARE'
+  | 'FRIEND_REQUEST'
+  | 'FRIEND_ACCEPTED'
+  | 'CHAT_MESSAGE';
 
 export interface NotificationActor {
   userId: number;
@@ -13,6 +23,9 @@ export interface NotificationItem {
   actor: NotificationActor;
   type: NotificationType;
   referenceId: number | null;
+  title?: string | null;
+  body?: string | null;
+  data?: Record<string, unknown> | null;
   isRead: boolean;
   createdAt: string;
 }
@@ -32,4 +45,25 @@ export interface PushSubscriptionPayload {
   endpoint: string;
   p256dh: string;
   auth: string;
+  deviceName?: string;
+}
+
+export interface NotificationPreference {
+  notificationType: NotificationType;
+  inAppEnabled: boolean;
+  pushEnabled: boolean;
+}
+
+export interface UpdateNotificationPreferencesPayload {
+  preferences: NotificationPreference[];
+}
+
+export interface PushPublicKeyInfo {
+  publicKey: string | null;
+  enabled: boolean;
+}
+
+export interface NotificationSyncEvent {
+  type: 'READ' | 'READ_ALL';
+  notificationId?: number | null;
 }

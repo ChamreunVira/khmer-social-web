@@ -34,6 +34,7 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingText, setEditingText] = useState<string>('');
   const [busyCommentId, setBusyCommentId] = useState<number | null>(null);
+  const [replyingTo, setReplyingTo] = useState<CommentResponse | null>(null);
 
   const initialCommentsRef = useRef(post.comments);
   initialCommentsRef.current = post.comments;
@@ -61,9 +62,13 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
     if (!data.content.trim() || isLoading) return;
     try {
       setIsLoading(true);
-      const response = await commentService.comment(id, { content: data.content.trim() });
+      const response = await commentService.comment(id, {
+        content: data.content.trim(),
+        parentCommentId: replyingTo?.id ?? null,
+      });
       if (!response.success) throw new Error(response.message || 'Unable to post comment');
       setData({ content: '' });
+      setReplyingTo(null);
       invalidateComments(id);
       await fetchComments(true);
     } catch (error: unknown) {
@@ -267,7 +272,19 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
                               </p>
                             )}
                           </div>
-                          <span className="text-xs text-slate-400 ml-2 mt-1 inline-block">{comment.createAt}</span>
+                          <div className="ml-2 mt-1 flex items-center gap-2">
+                            <span className="text-xs text-slate-400">{comment.createAt}</span>
+                            {!isEditing && (
+                              <button
+                                type="button"
+                                onClick={() => setReplyingTo(comment)}
+                                className="text-xs font-medium text-slate-400 transition-colors hover:text-indigo-600 dark:hover:text-indigo-400"
+                                aria-label={`Reply to ${comment.username}`}
+                              >
+                                Reply
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -284,13 +301,25 @@ const PopupPostComment: React.FC<PopupPostProps> = ({ post, onClose, onCommentsC
 
         {/* Comment Input Footer */}
         <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+          {replyingTo && (
+            <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="truncate">Replying to {replyingTo.username}</span>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="shrink-0 font-semibold text-slate-500 transition-colors hover:text-slate-900 dark:hover:text-white"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
           <div className="flex gap-2.5">
             <input
               value={data.content}
-              onChange={(e) => setData({ content: e.target.value })}
+              onChange={(e) => setData({ content: e.target.value, parentCommentId: replyingTo?.id ?? null })}
               onKeyDown={handleKeyDown}
               type="text"
-              placeholder="Write a comment..."
+              placeholder={replyingTo ? `Reply to ${replyingTo.username}...` : 'Write a comment... Use @name to mention someone'}
               className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 rounded-xl px-4 py-2.5 text-sm outline-none transition-all placeholder:text-slate-400 text-slate-800 dark:text-slate-100"
             />
             <button

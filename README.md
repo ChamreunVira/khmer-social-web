@@ -30,6 +30,9 @@ VITE_YOUTUBE_API_KEY=your_youtube_data_api_key
 - **SEO:** page titles, social previews, sitemap, and PWA icons.
 - **Media uploads:** images are compressed in the browser and stored on Cloudinary.
 - **Story music:** search and play YouTube music in stories.
+- **Notifications:** navbar bell with real-time unread badge, dropdown with avatars/icons, mark-read and mark-all-read, friend-request actions, and a notification settings page at `/settings/notifications`.
+- **Web Push:** service worker (`public/sw.js`) for background browser notifications when the site is closed, multi-device subscriptions with device names, explicit permission opt-in, and logout cleanup. The VAPID public key is fetched from the backend (`GET /notifications/push/public-key`); the VAPID private key must never be placed in frontend env files.
+- **Cross-tab sync:** STOMP updates plus BroadcastChannel/localStorage coordination keep tabs in sync and ensure only one tab shows a toast popup for a notification.
 
 ## Upload Limits
 
@@ -42,6 +45,14 @@ VITE_YOUTUBE_API_KEY=your_youtube_data_api_key
 | Video       | 100 MB   |
 
 Each post allows up to 10 files and 100 MB in total.
+
+## Notifications Setup
+
+- Browser push requires a secure context (HTTPS in production, `localhost` in development) and an up-to-date browser with Service Worker, Push API, and Notifications API support.
+- The frontend automatically registers `/sw.js` and asks for notification permission only when the user clicks **Enable notifications on this device** in notification settings.
+- Notification preferences control in-app and push delivery separately per notification type; defaults are enabled.
+- The backend must have `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and optionally `VAPID_SUBJECT` configured (see backend `.env.example`). No `VITE_*` VAPID variable is needed on the frontend.
+- When the app is focused, in-app STOMP notifications are shown once; when the app is in the background or closed, the service worker displays the system notification and clicking it opens the relevant post, chat, or profile page.
 
 ## Notes
 
