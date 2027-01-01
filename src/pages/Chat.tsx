@@ -9,6 +9,8 @@ import {
   Send,
   Store,
   Trash2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -26,6 +28,11 @@ import type { ChatConversation, ChatMessage } from '../types/chat';
 import { formatPrice } from '../types/marketplace';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatPostTime, getDisplayName } from '../lib/format';
+import {
+  isSoundEnabled,
+  setSoundEnabled,
+  subscribeToSoundPreference,
+} from '../lib/sound';
 import { useSeo } from '../lib/seo';
 
 const MESSAGES_PAGE_SIZE = 30;
@@ -78,9 +85,16 @@ const Chat = () => {
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => subscribeToSoundPreference(setSoundEnabledState), []);
+
+  const handleToggleSound = () => {
+    setSoundEnabled(!soundEnabled);
+  };
 
   useSeo({
     title: 'Chats',
@@ -364,14 +378,26 @@ const Chat = () => {
                   Chats
                 </h1>
               </div>
-              <button
-                type="button"
-                onClick={() => setNewChatOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
-              >
-                <MessageSquarePlus size={16} />
-                New chat
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleToggleSound}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:bg-hover hover:text-ink"
+                  title={soundEnabled ? 'Mute notification sounds' : 'Unmute notification sounds'}
+                  aria-label={soundEnabled ? 'Mute notification sounds' : 'Unmute notification sounds'}
+                  aria-pressed={!soundEnabled}
+                >
+                  {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewChatOpen(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
+                >
+                  <MessageSquarePlus size={16} />
+                  New chat
+                </button>
+              </div>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto custom-scrollbar">
@@ -533,6 +559,17 @@ const Chat = () => {
                             </span>
                           )}
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleToggleSound}
+                        className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-ink"
+                        title={soundEnabled ? 'Mute notification sounds' : 'Unmute notification sounds'}
+                        aria-label={soundEnabled ? 'Mute notification sounds' : 'Unmute notification sounds'}
+                        aria-pressed={!soundEnabled}
+                      >
+                        {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
                       </button>
 
                       <button

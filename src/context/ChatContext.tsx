@@ -6,6 +6,7 @@ import { chatService } from '../service/chatService';
 import type { ChatConversation, ChatMessage } from '../types/chat';
 import { getToken } from '../utils/tokenManager';
 import { getWebSocketUrl } from '../lib/wsUrl';
+import { playChatMessageSound, unlockAudio } from '../lib/sound';
 
 const PAGE_SIZE = 30;
 
@@ -174,10 +175,28 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         setUnreadCount((prev) => prev + 1);
       }
 
+      if (!isOwnMessage) {
+        playChatMessageSound();
+      }
+
       messageListenersRef.current.forEach((listener) => listener(incoming));
     },
     [currentUserId, fetchConversations],
   );
+
+  useEffect(() => {
+    const handleGesture = () => {
+      void unlockAudio();
+    };
+    window.addEventListener('pointerdown', handleGesture, { passive: true });
+    window.addEventListener('keydown', handleGesture);
+    window.addEventListener('touchstart', handleGesture, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleGesture);
+      window.removeEventListener('keydown', handleGesture);
+      window.removeEventListener('touchstart', handleGesture);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isLoggedIn || !currentUserId) {

@@ -12,6 +12,7 @@ import { getDisplayName } from '../lib/format';
 import { getNotificationTarget, getNotificationText } from '../lib/notificationUtils';
 import { getToken } from '../utils/tokenManager';
 import { getWebSocketUrl } from '../lib/wsUrl';
+import { playNotificationSound } from '../lib/sound';
 
 const PAGE_SIZE = 20;
 
@@ -176,6 +177,10 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
             setNotifications((prev) => (prev.some((item) => item.id === incoming.id) ? prev : [incoming, ...prev]));
             if (!incoming.isRead) {
               setUnreadCount((prev) => prev + 1);
+            }
+
+            if (incoming.type !== 'CHAT_MESSAGE') {
+              playNotificationSound();
             }
 
             const actorName = getDisplayName(incoming.actor);
