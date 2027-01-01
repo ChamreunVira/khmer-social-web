@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/axios';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 import type {
   ChatConversation,
@@ -56,6 +56,18 @@ export const chatService = {
 
   markConversationRead: (id: number): Promise<ApiResponse<number>> =>
     apiPatch<ApiResponse<number>>(`/chats/conversations/${id}/read`),
+
+  setConversationMuted: (
+    id: number,
+    muted: boolean,
+  ): Promise<ApiResponse<ChatConversation>> =>
+    apiPatch<ApiResponse<ChatConversation>>(`/chats/conversations/${id}/mute`, { muted }),
+
+  markConversationActive: (id: number): Promise<ApiResponse<void>> =>
+    apiPut<ApiResponse<void>>(`/chats/conversations/${id}/active`),
+
+  clearConversationActive: (id: number): Promise<ApiResponse<void>> =>
+    apiDelete<ApiResponse<void>>(`/chats/conversations/${id}/active`),
 
   getUnreadCount: (): Promise<ApiResponse<{ unreadCount: number }>> =>
     apiGet<ApiResponse<{ unreadCount: number }>>('/chats/unread-count'),

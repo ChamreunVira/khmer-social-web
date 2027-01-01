@@ -18,6 +18,10 @@ export interface ChatContextValue {
   refreshUnreadCount: () => Promise<void>;
   loadMoreConversations: () => Promise<void>;
   markConversationRead: (conversationId: number) => Promise<void>;
+  setConversationMuted: (
+    conversationId: number,
+    muted: boolean,
+  ) => Promise<ChatConversation>;
   setActiveConversationId: (conversationId: number | null) => void;
   subscribeToMessages: (listener: (message: ChatMessage) => void) => () => void;
   subscribeToReadReceipts: (listener: (event: ChatReadReceiptEvent) => void) => () => void;

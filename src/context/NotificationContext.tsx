@@ -3,6 +3,7 @@ import { Client } from '@stomp/stompjs';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { AppContextProvider } from './appContext';
+import { ChatContext } from './chatContext';
 import { NotificationContext, type NotificationContextValue } from './notificationContext';
 import { notificationService } from '../service/notificationService';
 import { friendService } from '../service/friendService';
@@ -22,6 +23,30 @@ import { playNotificationSound } from '../lib/sound';
 const PAGE_SIZE = 20;
 const TOAST_CLAIMS_KEY = 'khsocial_notification_toast_claims';
 const POPUP_DEDUPE_WINDOW_MS = 60_000;
+const CHAT_GROUP_WINDOW_MS = 15_000;
+
+const extractPositiveNumber = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+  return null;
+};
+
+const getChatConversationId = (item: NotificationItem): number | null => {
+  if (item.type !== 'CHAT_MESSAGE') return null;
+  return (
+    extractPositiveNumber(item.data?.conversationId) ??
+    extractPositiveNumber(item.referenceId)
+  );
+};
+
+const extractConversationIdFromUrl = (url: unknown): number | null => {
+  if (typeof url !== 'string') return null;
+  const match = url.match(/\/(?:messages|chats)\/(\d+)/);
+  return match ? extractPositiveNumber(match[1]) : null;
+};
 
 const mergeUniqueNotifications = (current: NotificationItem[], incoming: NotificationItem[]): NotificationItem[] => {
   const seen = new Set(current.map((item) => item.id));
@@ -66,9 +91,11 @@ const claimNotificationPopup = (notificationId: number): boolean => {
 
 export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const appContext = useContext(AppContextProvider);
+  const chatContext = useContext(ChatContext);
   const isLoggedIn = appContext?.isLoggedIn ?? false;
   const userId = appContext?.userProfile?.id ?? null;
   const navigate = useNavigate();
+  const activeConversationId = chatContext?.activeConversationId ?? null;
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -91,6 +118,15 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
   const channelRef = useRef<CrossTabChannel | null>(null);
   const instanceIdRef = useRef(`tab-${Math.random().toString(36).slice(2)}-${Date.now()}`);
   const connectedOnceRef = useRef(false);
+  const activeConversationIdRef = useRef<number | null>(activeConversationId);
+  activeConversationIdRef.current = activeConversationId;
+  const chatToastStateRef = useRef<Record<string, { count: number; lastAt: number }>>({});
+
+  const isViewingChatConversation = useCallback((conversationId: number | null): boolean => {
+    if (conversationId === null) return false;
+    if (activeConversationIdRef.current !== conversationId) return false;
+    return typeof document === 'undefined' || document.visibilityState === 'visible';
+  }, []);
 
   const postChannel = useCallback((message: CrossTabNotificationMessage) => {
     channelRef.current?.post(message);
@@ -195,25 +231,57 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
         setUnreadCount((prev) => prev + 1);
       }
 
+      const chatConversationId = getChatConversationId(incoming);
+      if (isViewingChatConversation(chatConversationId)) {
+        // The same conversation is open and visible in this tab; the Chat page
+        // already displays the message and marks it read. Do not alert twice.
+        void markAsRead(incoming);
+        if (source === 'stomp') {
+          postChannel({ type: 'notification', source: instanceIdRef.current, item: incoming });
+        }
+        return;
+      }
+
       if (source === 'stomp') {
         postChannel({ type: 'notification', source: instanceIdRef.current, item: incoming });
         if (claimNotificationPopup(incoming.id)) {
-          if (incoming.type !== 'CHAT_MESSAGE') {
+          if (incoming.type === 'CHAT_MESSAGE') {
+            const actorName = getDisplayName(incoming.actor);
+            const message = getNotificationMessage(incoming, actorName);
+            const key = String(chatConversationId ?? incoming.referenceId ?? 'unknown');
+            const now = Date.now();
+            const previous = chatToastStateRef.current[key];
+            const count =
+              previous && now - previous.lastAt < CHAT_GROUP_WINDOW_MS
+                ? previous.count + 1
+                : 1;
+            chatToastStateRef.current[key] = { count, lastAt: now };
+            const text = `${actorName}: ${message}${
+              count > 1 ? ` (+${count - 1} more)` : ''
+            }`;
+            toast.info(text, {
+              onClick: () => {
+                void markAsRead(incoming);
+                navigateRef.current(getNotificationTarget(incoming));
+              },
+              toastId: `chat-${key}`,
+            });
+          } else {
             playNotificationSound();
+            const actorName = getDisplayName(incoming.actor);
+            const message = getNotificationMessage(incoming, actorName);
+            toast.info(message, {
+              onClick: () => {
+                void markAsRead(incoming);
+                navigateRef.current(getNotificationTarget(incoming));
+              },
+              toastId: `notif-${incoming.id}`,
+            });
           }
-          const actorName = getDisplayName(incoming.actor);
-          const message = getNotificationMessage(incoming, actorName);
-          toast.info(message, {
-            onClick: () => {
-              void markAsRead(incoming);
-              navigateRef.current(getNotificationTarget(incoming));
-            },
-            toastId: `notif-${incoming.id}`,
-          });
         }
       }
     },
-    [markAsRead, postChannel],
+    [isViewingChatConversation, markAsRead, postChannel],
   );
 
   const applySync = useCallback(
@@ -404,6 +472,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
               url?: string;
               notificationId?: number | null;
               type?: string | null;
+              data?: Record<string, unknown> | null;
             };
             url?: string;
           }
@@ -423,14 +492,37 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
           return;
         }
         if (notificationId !== null && !claimNotificationPopup(notificationId)) return;
+        const targetUrl =
+          typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+        const chatConversationId =
+          payload.type === 'CHAT_MESSAGE'
+            ? extractPositiveNumber(payload.data?.conversationId) ??
+              extractConversationIdFromUrl(targetUrl)
+            : null;
+        if (isViewingChatConversation(chatConversationId)) {
+          return;
+        }
         const title = typeof payload.title === 'string' && payload.title.trim() ? payload.title.trim() : '';
         const body = typeof payload.body === 'string' && payload.body.trim() ? payload.body.trim() : '';
         const text = title && body ? `${title}: ${body}` : body || title || 'You have a new notification.';
         if (payload.type !== 'CHAT_MESSAGE') {
           playNotificationSound();
         }
-        const targetUrl =
-          typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+        if (payload.type === 'CHAT_MESSAGE') {
+          const key = String(chatConversationId ?? 'unknown');
+          const now = Date.now();
+          const previous = chatToastStateRef.current[key];
+          const count =
+            previous && now - previous.lastAt < CHAT_GROUP_WINDOW_MS
+              ? previous.count + 1
+              : 1;
+          chatToastStateRef.current[key] = { count, lastAt: now };
+          toast.info(count > 1 ? `${text} (+${count - 1} more)` : text, {
+            toastId: `chat-${key}`,
+            onClick: () => navigateRef.current(targetUrl),
+          });
+          return;
+        }
         toast.info(text, {
           toastId: notificationId !== null ? `notif-${notificationId}` : undefined,
           onClick: () => navigateRef.current(targetUrl),
@@ -456,7 +548,7 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
     };
     navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
     return () => navigator.serviceWorker.removeEventListener('message', handleServiceWorkerMessage);
-  }, [refresh]);
+  }, [isViewingChatConversation, refresh]);
 
   const loadMore = useCallback(async () => {
     if (loading || !hasMore) return;

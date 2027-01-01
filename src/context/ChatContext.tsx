@@ -5,17 +5,22 @@ import { ChatContext, type ChatContextValue } from './chatContext';
 import { chatService } from '../service/chatService';
 import type {
   ChatConversation,
+  ChatConversationMuteEvent,
   ChatMessage,
   ChatPresenceEvent,
   ChatPresenceState,
   ChatReadReceiptEvent,
   ChatRealtimeEvent,
+  ChatUnreadSyncEvent,
 } from '../types/chat';
 import { getToken } from '../utils/tokenManager';
 import { getWebSocketUrl } from '../lib/wsUrl';
 import { playChatMessageSound, unlockAudio } from '../lib/sound';
 
 const PAGE_SIZE = 30;
+
+const isDocumentVisible = (): boolean =>
+  typeof document === 'undefined' || document.visibilityState === 'visible';
 
 const mergeUniqueConversations = (
   current: ChatConversation[],
@@ -171,10 +176,13 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const handleIncomingMessage = useCallback(
     (incoming: ChatMessage) => {
       const isOwnMessage = incoming.sender?.userId === currentUserId;
-      const isActiveConversation = activeConversationIdRef.current === incoming.conversationId;
-      const exists = conversationsRef.current.some(
+      const isActiveConversation =
+        activeConversationIdRef.current === incoming.conversationId && isDocumentVisible();
+      const existingConversation = conversationsRef.current.find(
         (conversation) => conversation.id === incoming.conversationId,
       );
+      const isMuted = Boolean(existingConversation?.muted);
+      const exists = Boolean(existingConversation);
 
       if (!exists) {
         if (loadedRef.current) {
@@ -206,13 +214,33 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         setUnreadCount((prev) => prev + 1);
       }
 
-      if (!isOwnMessage) {
+      if (!isOwnMessage && !isMuted && !isActiveConversation) {
         playChatMessageSound();
       }
 
       messageListenersRef.current.forEach((listener) => listener(incoming));
     },
     [currentUserId, fetchConversations],
+  );
+
+  const setConversationMuted = useCallback(
+    async (conversationId: number, muted: boolean): Promise<ChatConversation> => {
+      const response = await chatService.setConversationMuted(conversationId, muted);
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to update conversation mute setting.');
+      }
+      const updated: ChatConversation = {
+        ...response.data,
+        muted: response.data.muted ?? muted,
+      };
+      setConversations((prev) =>
+        prev.map((conversation) =>
+          conversation.id === updated.id ? { ...conversation, ...updated } : conversation,
+        ),
+      );
+      return updated;
+    },
+    [],
   );
 
   useEffect(() => {
@@ -228,6 +256,24 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       window.removeEventListener('touchstart', handleGesture);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const handleFocus = () => {
+      void refreshUnreadCount();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshUnreadCount();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [isLoggedIn, refreshUnreadCount]);
 
   useEffect(() => {
     if (!isLoggedIn || !currentUserId) {
@@ -299,12 +345,44 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
               const receipt = event as ChatReadReceiptEvent;
               if (typeof receipt.conversationId !== 'number') return;
               readReceiptListenersRef.current.forEach((listener) => listener(receipt));
+              return;
+            }
+
+            if (event.eventType === 'UNREAD_SYNC') {
+              const sync = event as ChatUnreadSyncEvent;
+              if (typeof sync.unreadCount === 'number') {
+                setUnreadCount(Math.max(0, sync.unreadCount));
+              }
+              if (typeof sync.conversationId === 'number') {
+                const syncedConversationId = sync.conversationId;
+                setConversations((prev) =>
+                  prev.map((conversation) =>
+                    conversation.id === syncedConversationId
+                      ? { ...conversation, unreadCount: 0 }
+                      : conversation,
+                  ),
+                );
+              }
+              return;
+            }
+
+            if (event.eventType === 'CONVERSATION_MUTED') {
+              const muteEvent = event as ChatConversationMuteEvent;
+              if (typeof muteEvent.conversationId !== 'number') return;
+              setConversations((prev) =>
+                prev.map((conversation) =>
+                  conversation.id === muteEvent.conversationId
+                    ? { ...conversation, muted: Boolean(muteEvent.muted) }
+                    : conversation,
+                ),
+              );
             }
           } catch (error) {
             console.error('Failed to parse incoming chat event:', error);
           }
         });
 
+        void refreshUnreadCount();
         if (loadedRef.current) {
           void fetchConversations(0, false);
         }
@@ -338,6 +416,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       refreshUnreadCount,
       loadMoreConversations,
       markConversationRead,
+      setConversationMuted,
       setActiveConversationId,
       subscribeToMessages,
       subscribeToReadReceipts,
@@ -353,6 +432,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       presenceByUserId,
       refreshConversations,
       refreshUnreadCount,
+      setConversationMuted,
       setActiveConversationId,
       subscribeToMessages,
       subscribeToReadReceipts,

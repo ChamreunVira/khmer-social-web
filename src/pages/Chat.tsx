@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   Check,
   CheckCheck,
   Loader2,
@@ -93,6 +95,7 @@ const Chat = () => {
     refreshConversations,
     loadMoreConversations,
     markConversationRead,
+    setConversationMuted,
     setActiveConversationId,
     subscribeToMessages,
     subscribeToReadReceipts,
@@ -115,6 +118,7 @@ const Chat = () => {
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [muteBusy, setMuteBusy] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -199,7 +203,9 @@ const Chat = () => {
         setMessagesLoading(false);
       });
 
-    void markConversationRead(numericConversationId);
+    if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+      void markConversationRead(numericConversationId);
+    }
 
     return () => {
       active = false;
@@ -217,6 +223,54 @@ const Chat = () => {
 
   useEffect(() => {
     if (!hasValidConversationId) return;
+    const visible = () =>
+      typeof document === 'undefined' || document.visibilityState === 'visible';
+    const syncActiveState = (isVisible: boolean) => {
+      if (isVisible) {
+        void chatService.markConversationActive(numericConversationId).catch(() => undefined);
+      } else {
+        void chatService.clearConversationActive(numericConversationId).catch(() => undefined);
+      }
+    };
+
+    syncActiveState(visible());
+
+    const handleVisibilityChange = () => {
+      const isVisible = visible();
+      syncActiveState(isVisible);
+      if (isVisible) {
+        void markConversationRead(numericConversationId);
+      }
+    };
+
+    // Keep the server-side active-conversation state fresh while the chat
+    // remains open and visible so alerts stay suppressed without a stale TTL.
+    const heartbeat = window.setInterval(() => {
+      if (visible()) {
+        void chatService.markConversationActive(numericConversationId).catch(() => undefined);
+      }
+    }, 60_000);
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      void chatService.clearConversationActive(numericConversationId).catch(() => undefined);
+    };
+  }, [hasValidConversationId, markConversationRead, numericConversationId]);
+
+  useEffect(() => {
+    const listItem = conversations.find((item) => item.id === numericConversationId);
+    if (!listItem || typeof listItem.muted !== 'boolean') return;
+    setActiveConversation((prev) =>
+      prev && prev.id === numericConversationId && Boolean(prev.muted) !== listItem.muted
+        ? { ...prev, muted: listItem.muted }
+        : prev,
+    );
+  }, [conversations, numericConversationId]);
+
+  useEffect(() => {
+    if (!hasValidConversationId) return;
     const unsubscribe = subscribeToMessages((incoming) => {
       if (incoming.conversationId !== numericConversationId) return;
       setMessages((prev) => {
@@ -226,7 +280,10 @@ const Chat = () => {
           ? applyReadReceiptToMessages(next, readReceiptRef.current, userProfile?.id)
           : next;
       });
-      if (incoming.sender?.userId !== userProfile?.id) {
+      if (
+        incoming.sender?.userId !== userProfile?.id &&
+        (typeof document === 'undefined' || document.visibilityState === 'visible')
+      ) {
         void markConversationRead(numericConversationId);
       }
       scrollToBottom('smooth');
@@ -352,6 +409,23 @@ const Chat = () => {
 
   const handleOpenConversation = (opened: ChatConversation) => {
     navigate(`/chats/${opened.id}`);
+  };
+
+  const handleToggleMute = async () => {
+    if (!hasValidConversationId || muteBusy) return;
+    const nextMuted = !(conversation?.muted ?? false);
+    setMuteBusy(true);
+    try {
+      const updated = await setConversationMuted(numericConversationId, nextMuted);
+      setActiveConversation((prev) =>
+        prev && prev.id === updated.id ? { ...prev, ...updated } : prev,
+      );
+      toast.success(nextMuted ? 'Conversation muted.' : 'Conversation unmuted.');
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Failed to update conversation mute setting.'));
+    } finally {
+      setMuteBusy(false);
+    }
   };
 
   const otherParticipant = conversation?.otherParticipant ?? null;
@@ -521,6 +595,13 @@ const Chat = () => {
                               <span className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold text-ink">
                                 <span className="truncate">{name}</span>
                                 {item.otherParticipant?.verified && <VerifiedBadge size="xs" />}
+                                {item.muted && (
+                                  <BellOff
+                                    size={12}
+                                    className="shrink-0 text-muted"
+                                    aria-label="Muted"
+                                  />
+                                )}
                               </span>
                               <span className="shrink-0 text-[11px] text-muted">
                                 {formatPostTime(item.lastMessageAt)}
@@ -649,6 +730,28 @@ const Chat = () => {
                             )}
                           </span>
                         </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleMute()}
+                        disabled={muteBusy}
+                        className={`rounded-full p-2 transition-colors hover:bg-hover disabled:opacity-50 ${
+                          conversation?.muted ? 'text-amber-600 dark:text-amber-400' : 'text-muted hover:text-ink'
+                        }`}
+                        title={
+                          conversation?.muted
+                            ? 'Unmute conversation notifications'
+                            : 'Mute conversation notifications'
+                        }
+                        aria-label={
+                          conversation?.muted
+                            ? 'Unmute conversation notifications'
+                            : 'Mute conversation notifications'
+                        }
+                        aria-pressed={Boolean(conversation?.muted)}
+                      >
+                        {conversation?.muted ? <BellOff size={17} /> : <Bell size={17} />}
                       </button>
 
                       <button

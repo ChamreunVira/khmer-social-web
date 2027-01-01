@@ -1,6 +1,6 @@
 import type { ListingStatus } from './marketplace';
 
-export type ChatConversationType = 'DIRECT' | 'MARKETPLACE';
+export type ChatConversationType = 'DIRECT' | 'MARKETPLACE' | 'GROUP';
 
 export type ChatMessageType = 'TEXT' | 'IMAGE' | 'AUDIO' | 'VIDEO' | 'FILE';
 
@@ -31,6 +31,7 @@ export interface ChatConversation {
   lastMessagePreview: string | null;
   lastMessageAt: string;
   unreadCount: number;
+  muted?: boolean;
   createdAt: string;
   updatedAt?: string | null;
 }
@@ -55,7 +56,23 @@ export interface ChatReadReceiptEvent {
   messageIds?: number[];
 }
 
-export type ChatRealtimeEvent = ChatPresenceEvent | ChatReadReceiptEvent;
+export interface ChatUnreadSyncEvent {
+  eventType: 'UNREAD_SYNC';
+  conversationId?: number | null;
+  unreadCount: number;
+}
+
+export interface ChatConversationMuteEvent {
+  eventType: 'CONVERSATION_MUTED';
+  conversationId: number;
+  muted: boolean;
+}
+
+export type ChatRealtimeEvent =
+  | ChatPresenceEvent
+  | ChatReadReceiptEvent
+  | ChatUnreadSyncEvent
+  | ChatConversationMuteEvent;
 
 export interface ChatMessage {
   id: number;

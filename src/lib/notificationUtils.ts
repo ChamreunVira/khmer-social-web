@@ -73,7 +73,7 @@ export const getNotificationTarget = (item: NotificationItem): string => {
       return actorProfile;
     case 'CHAT_MESSAGE': {
       const conversationId = asNumber(item.data?.conversationId) ?? item.referenceId;
-      return conversationId ? `/chats/${conversationId}` : '/chats';
+      return conversationId ? `/messages/${conversationId}` : '/messages';
     }
     default:
       return '/';

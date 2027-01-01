@@ -39,8 +39,8 @@ const PublicOnlyRoute = () => {
 
 const AppRoute = () => {
     return (
-        <NotificationProvider>
-            <ChatProvider>
+        <ChatProvider>
+            <NotificationProvider>
                 <Routes>
                     <Route element={<PublicOnlyRoute />}>
                         <Route path="/login" element={<Login />} />
@@ -55,6 +55,8 @@ const AppRoute = () => {
                         <Route path="/marketplace/:id" element={<MarketplaceDetail />} />
                         <Route path="/chats" element={<Chat />} />
                         <Route path="/chats/:conversationId" element={<Chat />} />
+                        <Route path="/messages" element={<Chat />} />
+                        <Route path="/messages/:conversationId" element={<Chat />} />
                         <Route path="/saved" element={<SavedPosts />} />
                         <Route path="/posts/:id" element={<PostDetail />} />
                         <Route path="/profile/edit" element={<ProfileForm />} />
@@ -65,8 +67,8 @@ const AppRoute = () => {
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
                 <ToastContainer position="bottom-right" autoClose={3500} newestOnTop />
-            </ChatProvider>
-        </NotificationProvider>
+            </NotificationProvider>
+        </ChatProvider>
     );
 };
 

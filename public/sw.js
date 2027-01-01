@@ -34,23 +34,16 @@ self.addEventListener('push', (event) => {
       : 'You have a new notification on khsocial.';
   const url = typeof payload.url === 'string' && payload.url ? payload.url : '/';
   const notificationId = payload.notificationId ?? null;
+  const isChat = payload.type === 'CHAT_MESSAGE';
+  const conversationId =
+    payload.conversationId ?? (payload.data && payload.data.conversationId) ?? null;
   const tag =
     payload.tag ||
-    (notificationId != null ? `khsocial-notification-${notificationId}` : `khsocial-${payload.type || 'update'}`);
-  const options = {
-    body,
-    icon: payload.icon || DEFAULT_ICON,
-    badge: payload.badge || DEFAULT_BADGE,
-    tag,
-    renotify: false,
-    timestamp: Date.now(),
-    data: {
-      url,
-      notificationId,
-      type: payload.type ?? null,
-      data: payload.data ?? null,
-    },
-  };
+    (isChat && conversationId != null
+      ? `chat-${conversationId}`
+      : notificationId != null
+        ? `khsocial-notification-${notificationId}`
+        : `khsocial-${payload.type || 'update'}`);
 
   event.waitUntil(
     (async () => {
@@ -66,12 +59,53 @@ self.addEventListener('push', (event) => {
       if (focusedClient) {
         focusedClient.postMessage({
           type: 'KH_PUSH_RECEIVED',
-          payload: { title, body, url, notificationId, type: payload.type ?? null },
+          payload: {
+            title,
+            body,
+            url,
+            notificationId,
+            type: payload.type ?? null,
+            data: payload.data ?? null,
+            conversationId,
+          },
         });
         return;
       }
 
-      await self.registration.showNotification(title, options);
+      let displayBody = body;
+      let chatCount = 1;
+      if (isChat) {
+        try {
+          const existing = await self.registration.getNotifications({ tag });
+          const prior = existing && existing.find((item) => item.tag === tag);
+          if (prior && prior.data && typeof prior.data.chatCount === 'number') {
+            chatCount = prior.data.chatCount + 1;
+            displayBody = `${body} (+${chatCount - 1} more)`;
+          } else if (prior) {
+            chatCount = 2;
+            displayBody = `${body} (+1 more)`;
+          }
+        } catch {
+          // Grouping is best-effort; browsers may not expose existing notifications.
+        }
+      }
+
+      await self.registration.showNotification(title, {
+        body: displayBody,
+        icon: payload.icon || payload.senderAvatar || DEFAULT_ICON,
+        badge: payload.badge || DEFAULT_BADGE,
+        tag,
+        renotify: isChat && chatCount > 1,
+        timestamp: Date.now(),
+        data: {
+          url,
+          notificationId,
+          type: payload.type ?? null,
+          data: payload.data ?? null,
+          conversationId,
+          chatCount,
+        },
+      });
     })(),
   );
 });
