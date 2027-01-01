@@ -8,6 +8,7 @@ import {
     Image as ImageIcon,
     Inbox,
     MapPin,
+    MessageCircle,
     Pencil,
     Phone,
     RotateCcw,
@@ -24,6 +25,7 @@ import type { PostResponse } from "../types/post";
 import { userService } from "../service/userService";
 import { postService } from "../service/PostService";
 import { friendService } from "../service/friendService";
+import { chatService } from "../service/chatService";
 import { AppContextProvider } from "../context/appContext";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
@@ -56,6 +58,7 @@ const ProfileDetail = () => {
     const [isFriend, setIsFriend] = useState<boolean>(false);
     const [isPending, setIsPending] = useState<boolean>(false);
     const [actionLoading, setActionLoading] = useState<boolean>(false);
+    const [chatLoading, setChatLoading] = useState<boolean>(false);
     const [confirmRemove, setConfirmRemove] = useState<boolean>(false);
     const [activeTab, setActiveTab] = useState<ProfileTab>("posts");
     const [avatarOpen, setAvatarOpen] = useState<boolean>(false);
@@ -167,6 +170,23 @@ const ProfileDetail = () => {
             toast.error(getApiErrorMessage(e, "Failed to remove friend"));
         } finally {
             setActionLoading(false);
+        }
+    };
+
+    const handleMessage = async () => {
+        if (!profileData?.id || chatLoading) return;
+        try {
+            setChatLoading(true);
+            const response = await chatService.openConversation({ recipientId: profileData.id });
+            if (response.success && response.data) {
+                navigate(`/chats/${response.data.id}`);
+            } else {
+                toast.error(response.message || "Failed to start conversation");
+            }
+        } catch (e: unknown) {
+            toast.error(getApiErrorMessage(e, "Failed to start conversation"));
+        } finally {
+            setChatLoading(false);
         }
     };
 
@@ -345,6 +365,16 @@ const ProfileDetail = () => {
                                         className="btn text-sm gap-2"
                                     >
                                         <UserPlus className="w-4 h-4" /> Add friend
+                                    </button>
+                                )}
+                                {!isSelf && profileData?.id && (
+                                    <button
+                                        type="button"
+                                        disabled={chatLoading}
+                                        onClick={() => void handleMessage()}
+                                        className="btn-secondary text-sm gap-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                                    >
+                                        <MessageCircle className="w-4 h-4" /> Message
                                     </button>
                                 )}
                             </div>

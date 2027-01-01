@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Heart,
   MapPin,
+  MessageCircle,
   MessageSquare,
   Phone,
   User,
@@ -18,6 +19,7 @@ import { authService } from '../service/authService';
 import { postService } from '../service/PostService';
 import { AppContextProvider } from '../context/appContext';
 import { friendService } from '../service/friendService';
+import { chatService } from '../service/chatService';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import VerifiedBadge from './VerifiedBadge';
@@ -46,6 +48,7 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
   const [isFriend, setIsFriend] = useState<boolean>(false);
   const [isPending, setIsPending] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
+  const [chatLoading, setChatLoading] = useState<boolean>(false);
   const [confirmRemove, setConfirmRemove] = useState<boolean>(false);
 
   const isSelf = currentUser?.id === userId;
@@ -124,6 +127,24 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
     }
   };
 
+  const handleMessage = async () => {
+    if (!userId || chatLoading) return;
+    try {
+      setChatLoading(true);
+      const response = await chatService.openConversation({ recipientId: userId });
+      if (response.success && response.data) {
+        onClose();
+        navigate(`/chats/${response.data.id}`);
+      } else {
+        toast.error(response.message || 'Failed to start conversation');
+      }
+    } catch (e: unknown) {
+      toast.error(getApiErrorMessage(e, 'Failed to start conversation'));
+    } finally {
+      setChatLoading(false);
+    }
+  };
+
   const displayName = getDisplayName(user);
   const handle = getHandle(user);
   const profileRoute = getProfilePath(user?.nickname) ?? undefined;
@@ -189,6 +210,17 @@ const UserProfileModal: React.FC<UserProfileModalProps> = ({ userId, onClose, on
                         <UserPlus className="w-3.5 h-3.5" /> Add friend
                       </button>
                     ))}
+
+                  {!isSelf && !loading && (
+                    <button
+                      type="button"
+                      disabled={chatLoading}
+                      onClick={() => void handleMessage()}
+                      className="btn-secondary text-xs px-3 py-1.5 gap-1.5"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> Message
+                    </button>
+                  )}
 
                   {profileRoute && (
                     <button

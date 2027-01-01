@@ -1,0 +1,277 @@
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Client } from '@stomp/stompjs';
+import { AppContextProvider } from './appContext';
+import { ChatContext, type ChatContextValue } from './chatContext';
+import { chatService } from '../service/chatService';
+import type { ChatConversation, ChatMessage } from '../types/chat';
+import { getToken } from '../utils/tokenManager';
+import { getWebSocketUrl } from '../lib/wsUrl';
+
+const PAGE_SIZE = 30;
+
+const mergeUniqueConversations = (
+  current: ChatConversation[],
+  incoming: ChatConversation[],
+): ChatConversation[] => {
+  const seen = new Set(current.map((item) => item.id));
+  const additions = incoming.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+  return additions.length > 0 ? [...current, ...additions] : current;
+};
+
+const previewFromMessage = (message: ChatMessage): string => {
+  const content = message.content?.trim();
+  if (content) return content.slice(0, 255);
+  switch (message.type) {
+    case 'IMAGE':
+      return '[Image]';
+    case 'AUDIO':
+      return '[Audio]';
+    case 'VIDEO':
+      return '[Video]';
+    default:
+      return '[File]';
+  }
+};
+
+export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
+  const appContext = useContext(AppContextProvider);
+  const isLoggedIn = appContext?.isLoggedIn ?? false;
+  const currentUserId = appContext?.userProfile?.id ?? null;
+
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [loaded, setLoaded] = useState<boolean>(false);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(0);
+  const [activeConversationId, setActiveConversationIdState] = useState<number | null>(null);
+
+  const clientRef = useRef<Client | null>(null);
+  const conversationsRef = useRef<ChatConversation[]>(conversations);
+  conversationsRef.current = conversations;
+  const loadedRef = useRef<boolean>(loaded);
+  loadedRef.current = loaded;
+  const activeConversationIdRef = useRef<number | null>(activeConversationId);
+  activeConversationIdRef.current = activeConversationId;
+  const messageListenersRef = useRef<Set<(message: ChatMessage) => void>>(new Set());
+
+  const refreshUnreadCount = useCallback(async () => {
+    if (!isLoggedIn) return;
+    try {
+      const response = await chatService.getUnreadCount();
+      if (response.success && response.data) {
+        setUnreadCount(response.data.unreadCount);
+      }
+    } catch (error) {
+      console.error('Failed to fetch unread chat count:', error);
+    }
+  }, [isLoggedIn]);
+
+  const fetchConversations = useCallback(
+    async (pageNumber: number, append: boolean) => {
+      if (!isLoggedIn) return;
+      setLoading(true);
+      try {
+        const response = await chatService.getConversations(pageNumber, PAGE_SIZE);
+        if (response.success && response.data) {
+          const content = response.data.content ?? [];
+          setConversations((prev) =>
+            append ? mergeUniqueConversations(prev, content) : content,
+          );
+          setPage(response.data.page);
+          setHasMore(response.data.hasNext);
+          setLoaded(true);
+        }
+      } catch (error) {
+        console.error('Failed to load conversations:', error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [isLoggedIn],
+  );
+
+  const refreshConversations = useCallback(async () => {
+    await fetchConversations(0, false);
+    await refreshUnreadCount();
+  }, [fetchConversations, refreshUnreadCount]);
+
+  const loadMoreConversations = useCallback(async () => {
+    if (loading || !hasMore) return;
+    await fetchConversations(page + 1, true);
+  }, [fetchConversations, hasMore, loading, page]);
+
+  const setActiveConversationId = useCallback((conversationId: number | null) => {
+    activeConversationIdRef.current = conversationId;
+    setActiveConversationIdState(conversationId);
+  }, []);
+
+  const subscribeToMessages = useCallback((listener: (message: ChatMessage) => void) => {
+    messageListenersRef.current.add(listener);
+    return () => {
+      messageListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const markConversationRead = useCallback(
+    async (conversationId: number) => {
+      setConversations((prev) =>
+        prev.map((conversation) =>
+          conversation.id === conversationId
+            ? { ...conversation, unreadCount: 0 }
+            : conversation,
+        ),
+      );
+      try {
+        await chatService.markConversationRead(conversationId);
+        await refreshUnreadCount();
+      } catch (error) {
+        console.error('Failed to mark conversation as read:', error);
+      }
+    },
+    [refreshUnreadCount],
+  );
+
+  const handleIncomingMessage = useCallback(
+    (incoming: ChatMessage) => {
+      const isOwnMessage = incoming.sender?.userId === currentUserId;
+      const isActiveConversation = activeConversationIdRef.current === incoming.conversationId;
+      const exists = conversationsRef.current.some(
+        (conversation) => conversation.id === incoming.conversationId,
+      );
+
+      if (!exists) {
+        if (loadedRef.current) {
+          void fetchConversations(0, false);
+        }
+      } else {
+        setConversations((prev) => {
+          const index = prev.findIndex(
+            (conversation) => conversation.id === incoming.conversationId,
+          );
+          if (index === -1) return prev;
+
+          const existing = prev[index];
+          const shouldIncrementUnread = !isOwnMessage && !isActiveConversation;
+          const updated: ChatConversation = {
+            ...existing,
+            lastMessagePreview: previewFromMessage(incoming),
+            lastMessageAt: incoming.createdAt,
+            unreadCount: shouldIncrementUnread
+              ? existing.unreadCount + 1
+              : existing.unreadCount,
+          };
+
+          return [updated, ...prev.slice(0, index), ...prev.slice(index + 1)];
+        });
+      }
+
+      if (!isOwnMessage && !isActiveConversation) {
+        setUnreadCount((prev) => prev + 1);
+      }
+
+      messageListenersRef.current.forEach((listener) => listener(incoming));
+    },
+    [currentUserId, fetchConversations],
+  );
+
+  useEffect(() => {
+    if (!isLoggedIn || !currentUserId) {
+      setConversations([]);
+      setUnreadCount(0);
+      setLoading(false);
+      setLoaded(false);
+      setHasMore(false);
+      setPage(0);
+      activeConversationIdRef.current = null;
+      setActiveConversationIdState(null);
+      if (clientRef.current) {
+        void clientRef.current.deactivate();
+        clientRef.current = null;
+      }
+      return;
+    }
+
+    void refreshUnreadCount();
+
+    const token = getToken();
+    if (!token) return;
+
+    const client = new Client({
+      brokerURL: getWebSocketUrl(),
+      connectHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
+      reconnectDelay: 5000,
+      heartbeatIncoming: 15000,
+      heartbeatOutgoing: 15000,
+      onConnect: () => {
+        client.subscribe('/user/queue/messages', (frame) => {
+          try {
+            const incoming = JSON.parse(frame.body) as ChatMessage | null;
+            if (
+              !incoming ||
+              typeof incoming.id !== 'number' ||
+              typeof incoming.conversationId !== 'number'
+            ) {
+              return;
+            }
+            handleIncomingMessage(incoming);
+          } catch (error) {
+            console.error('Failed to parse incoming chat message:', error);
+          }
+        });
+      },
+      onStompError: (frame) => {
+        console.warn('Chat STOMP error:', frame.headers.message);
+      },
+    });
+
+    clientRef.current = client;
+    client.activate();
+
+    return () => {
+      void client.deactivate();
+      if (clientRef.current === client) {
+        clientRef.current = null;
+      }
+    };
+  }, [currentUserId, handleIncomingMessage, isLoggedIn, refreshUnreadCount]);
+
+  const value = useMemo<ChatContextValue>(
+    () => ({
+      conversations,
+      unreadCount,
+      loading,
+      loaded,
+      hasMore,
+      activeConversationId,
+      refreshConversations,
+      refreshUnreadCount,
+      loadMoreConversations,
+      markConversationRead,
+      setActiveConversationId,
+      subscribeToMessages,
+    }),
+    [
+      activeConversationId,
+      conversations,
+      hasMore,
+      loaded,
+      loadMoreConversations,
+      loading,
+      markConversationRead,
+      refreshConversations,
+      refreshUnreadCount,
+      setActiveConversationId,
+      subscribeToMessages,
+      unreadCount,
+    ],
+  );
+
+  return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+};

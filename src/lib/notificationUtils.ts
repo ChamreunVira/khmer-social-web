@@ -9,6 +9,8 @@ export const getNotificationText = (item: NotificationItem): string => {
       return 'sent you a friend request';
     case 'FRIEND_ACCEPTED':
       return 'accepted your friend request';
+    case 'CHAT_MESSAGE':
+      return 'sent you a message';
     default:
       return 'interacted with you';
   }
@@ -24,6 +26,8 @@ export const getNotificationTarget = (item: NotificationItem): string => {
       return actorProfile;
     case 'FRIEND_ACCEPTED':
       return actorProfile;
+    case 'CHAT_MESSAGE':
+      return item.referenceId ? `/chats/${item.referenceId}` : '/chats';
     default:
       return '/';
   }

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck, Loader2, UserCheck, UserPlus, FileText } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, MessageCircle, UserCheck, UserPlus, FileText } from 'lucide-react';
 import { AppContextProvider } from '../context/appContext';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useNotificationsContext } from '../context/notificationContext';
@@ -23,6 +23,8 @@ const getNotificationIcon = (item: NotificationItem) => {
       return <UserPlus size={11} className="text-white" />;
     case 'FRIEND_ACCEPTED':
       return <UserCheck size={11} className="text-white" />;
+    case 'CHAT_MESSAGE':
+      return <MessageCircle size={11} className="text-white" />;
   }
 };
 

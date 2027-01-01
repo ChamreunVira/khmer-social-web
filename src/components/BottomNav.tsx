@@ -1,8 +1,9 @@
-import { Bookmark, Briefcase, Home, Store, User } from 'lucide-react';
+import { Bookmark, Briefcase, Home, MessageCircle, Store, User } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AppContextProvider } from '../context/appContext';
+import { useChatContext } from '../context/chatContext';
 import AccountMenu from './AccountMenu';
 import { getProfilePath } from '../lib/routes';
 
@@ -10,7 +11,7 @@ type Item = {
   icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; className?: string }>;
   title: string;
   path: string;
-  badge?: number;
+  badge?: number | string;
 };
 
 const BottomNav = () => {
@@ -19,11 +20,18 @@ const BottomNav = () => {
   const userProfile = context?.userProfile ?? null;
   const savedCount = context?.savedPostIds?.length ?? 0;
   const profilePath = getProfilePath(userProfile?.nickname) ?? '/profile/edit';
+  const { unreadCount: chatUnreadCount } = useChatContext();
 
   const items: Item[] = [
     { icon: Home, title: 'Home', path: '/' },
     { icon: Briefcase, title: 'Jobs', path: '/jobs' },
     { icon: Store, title: 'Market', path: '/marketplace' },
+    {
+      icon: MessageCircle,
+      title: 'Chats',
+      path: '/chats',
+      badge: chatUnreadCount > 0 ? (chatUnreadCount > 99 ? '99+' : chatUnreadCount) : undefined,
+    },
     {
       icon: Bookmark,
       title: 'Saved',
@@ -38,7 +46,7 @@ const BottomNav = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       aria-label="Mobile navigation"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-6">
+      <div className="mx-auto grid max-w-lg grid-cols-7">
         {items.map((item) => {
           const Icon = item.icon;
           const isActive =

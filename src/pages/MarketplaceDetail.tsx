@@ -27,6 +27,7 @@ import VerifiedBadge from '../components/VerifiedBadge';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MarketplaceFormModal from '../components/MarketplaceFormModal';
 import { marketplaceService } from '../service/marketplaceService';
+import { chatService } from '../service/chatService';
 import {
   formatListingAge,
   formatPrice,
@@ -54,6 +55,7 @@ const MarketplaceDetail = () => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [openingChat, setOpeningChat] = useState(false);
 
   useSeo({
     title: listing ? `${listing.title} · Marketplace` : 'Marketplace Listing',
@@ -135,6 +137,23 @@ const MarketplaceDetail = () => {
       toast.error(getApiErrorMessage(err, 'Failed to update listing status.'));
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleContactSeller = async () => {
+    if (!listing || openingChat) return;
+    setOpeningChat(true);
+    try {
+      const response = await chatService.openListingConversation(listing.id);
+      if (response.success && response.data) {
+        navigate(`/chats/${response.data.id}`);
+      } else {
+        toast.error(response.message || 'Failed to start conversation.');
+      }
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to start conversation.'));
+    } finally {
+      setOpeningChat(false);
     }
   };
 
@@ -414,16 +433,30 @@ const MarketplaceDetail = () => {
                           </div>
                         </div>
                       ) : (
-                        sellerRoute && (
+                        <div className="mt-5 space-y-2">
                           <button
                             type="button"
-                            onClick={() => navigate(sellerRoute)}
-                            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] dark:text-slate-950"
+                            disabled={openingChat}
+                            onClick={() => void handleContactSeller()}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-hover)] disabled:opacity-60 dark:text-slate-950"
                           >
-                            <MessageCircle size={16} />
+                            {openingChat ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <MessageCircle size={16} />
+                            )}
                             Contact Seller
                           </button>
-                        )
+                          {sellerRoute && (
+                            <button
+                              type="button"
+                              onClick={() => navigate(sellerRoute)}
+                              className="inline-flex w-full items-center justify-center rounded-full border border-line bg-surface px-5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-hover"
+                            >
+                              View seller profile
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
 

@@ -1,8 +1,9 @@
 import type React from 'react';
 import { useContext, useRef } from 'react';
 import { AppContextProvider } from '../context/appContext';
+import { useChatContext } from '../context/chatContext';
 import { Link } from 'react-router-dom';
-import { Search, Users, X } from 'lucide-react';
+import { MessageCircle, Search, Users, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import AccountMenu from './AccountMenu';
 import NotificationBell from './NotificationBell';
@@ -22,6 +23,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = '' }) => {
   const setSearchQuery = context?.setSearchQuery;
   const searchInputRef = useRef<HTMLInputElement>(null);
   useSearchShortcut(searchInputRef);
+  const { unreadCount: chatUnreadCount } = useChatContext();
 
   return (
     <header className={`sticky top-0 z-40 border-b border-line bg-surface ${className}`}>
@@ -58,6 +60,20 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = '' }) => {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {isLoggedIn && (
+            <Link
+              to="/chats"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-hover"
+              aria-label={chatUnreadCount > 0 ? `Chats (${chatUnreadCount} unread)` : 'Chats'}
+            >
+              <MessageCircle size={20} />
+              {chatUnreadCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums">
+                  {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+                </span>
+              )}
+            </Link>
+          )}
           {isLoggedIn && <NotificationBell variant="header" />}
           {onOpenFriends && isLoggedIn && (
             <button

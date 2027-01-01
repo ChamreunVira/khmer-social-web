@@ -1,8 +1,9 @@
-import { Bookmark, Briefcase, Feather, Home, Settings, Store, User, Users } from 'lucide-react';
+import { Bookmark, Briefcase, Feather, Home, MessageCircle, Settings, Store, User, Users } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AppContextProvider } from '../context/appContext';
+import { useChatContext } from '../context/chatContext';
 import BrandLogo from './BrandLogo';
 import AccountMenu from './AccountMenu';
 import NotificationBell from './NotificationBell';
@@ -27,11 +28,18 @@ const Sidebar = ({ onOpenFriends, onOpenPost }: SidebarProps) => {
   const userProfile = context?.userProfile ?? null;
   const savedCount = context?.savedPostIds?.length ?? 0;
   const setIsPostModelOpen = context?.setIsPostModelOpen;
+  const { unreadCount: chatUnreadCount } = useChatContext();
 
   const profilePath = getProfilePath(userProfile?.nickname) ?? '/profile/edit';
 
   const items: NavItem[] = [
     { icon: Home, title: 'Home', path: '/', knockoutStroke: true },
+    {
+      icon: MessageCircle,
+      title: 'Chats',
+      path: '/chats',
+      badge: chatUnreadCount > 0 ? chatUnreadCount : undefined,
+    },
     { icon: Briefcase, title: 'Jobs', path: '/jobs', knockoutStroke: true },
     { icon: Store, title: 'Marketplace', path: '/marketplace', knockoutStroke: true },
     {
