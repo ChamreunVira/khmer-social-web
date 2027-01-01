@@ -3,7 +3,14 @@ import { Client } from '@stomp/stompjs';
 import { AppContextProvider } from './appContext';
 import { ChatContext, type ChatContextValue } from './chatContext';
 import { chatService } from '../service/chatService';
-import type { ChatConversation, ChatMessage } from '../types/chat';
+import type {
+  ChatConversation,
+  ChatMessage,
+  ChatPresenceEvent,
+  ChatPresenceState,
+  ChatReadReceiptEvent,
+  ChatRealtimeEvent,
+} from '../types/chat';
 import { getToken } from '../utils/tokenManager';
 import { getWebSocketUrl } from '../lib/wsUrl';
 import { playChatMessageSound, unlockAudio } from '../lib/sound';
@@ -50,6 +57,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [page, setPage] = useState<number>(0);
   const [activeConversationId, setActiveConversationIdState] = useState<number | null>(null);
+  const [presenceByUserId, setPresenceByUserId] = useState<Record<number, ChatPresenceState>>({});
 
   const clientRef = useRef<Client | null>(null);
   const conversationsRef = useRef<ChatConversation[]>(conversations);
@@ -59,6 +67,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const activeConversationIdRef = useRef<number | null>(activeConversationId);
   activeConversationIdRef.current = activeConversationId;
   const messageListenersRef = useRef<Set<(message: ChatMessage) => void>>(new Set());
+  const readReceiptListenersRef = useRef<Set<(event: ChatReadReceiptEvent) => void>>(new Set());
 
   const refreshUnreadCount = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -83,6 +92,21 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
           setConversations((prev) =>
             append ? mergeUniqueConversations(prev, content) : content,
           );
+          if (content.length > 0) {
+            setPresenceByUserId((prev) => {
+              const next = { ...prev };
+              content.forEach((conversation) => {
+                const userId = conversation.otherParticipant?.userId;
+                if (!userId) return;
+                if (append && next[userId]) return;
+                next[userId] = {
+                  online: Boolean(conversation.otherParticipantOnline),
+                  lastSeenAt: conversation.otherParticipantLastSeenAt ?? null,
+                };
+              });
+              return next;
+            });
+          }
           setPage(response.data.page);
           setHasMore(response.data.hasNext);
           setLoaded(true);
@@ -115,6 +139,13 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     messageListenersRef.current.add(listener);
     return () => {
       messageListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const subscribeToReadReceipts = useCallback((listener: (event: ChatReadReceiptEvent) => void) => {
+    readReceiptListenersRef.current.add(listener);
+    return () => {
+      readReceiptListenersRef.current.delete(listener);
     };
   }, []);
 
@@ -206,6 +237,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       setLoaded(false);
       setHasMore(false);
       setPage(0);
+      setPresenceByUserId({});
       activeConversationIdRef.current = null;
       setActiveConversationIdState(null);
       if (clientRef.current) {
@@ -244,6 +276,38 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
             console.error('Failed to parse incoming chat message:', error);
           }
         });
+
+        client.subscribe('/user/queue/chat-events', (frame) => {
+          try {
+            const event = JSON.parse(frame.body) as ChatRealtimeEvent | null;
+            if (!event || typeof event.eventType !== 'string') return;
+
+            if (event.eventType === 'PRESENCE') {
+              const presence = event as ChatPresenceEvent;
+              if (typeof presence.userId !== 'number') return;
+              setPresenceByUserId((prev) => ({
+                ...prev,
+                [presence.userId]: {
+                  online: Boolean(presence.online),
+                  lastSeenAt: presence.lastSeenAt ?? null,
+                },
+              }));
+              return;
+            }
+
+            if (event.eventType === 'READ_RECEIPT') {
+              const receipt = event as ChatReadReceiptEvent;
+              if (typeof receipt.conversationId !== 'number') return;
+              readReceiptListenersRef.current.forEach((listener) => listener(receipt));
+            }
+          } catch (error) {
+            console.error('Failed to parse incoming chat event:', error);
+          }
+        });
+
+        if (loadedRef.current) {
+          void fetchConversations(0, false);
+        }
       },
       onStompError: (frame) => {
         console.warn('Chat STOMP error:', frame.headers.message);
@@ -259,7 +323,7 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         clientRef.current = null;
       }
     };
-  }, [currentUserId, handleIncomingMessage, isLoggedIn, refreshUnreadCount]);
+  }, [currentUserId, fetchConversations, handleIncomingMessage, isLoggedIn, refreshUnreadCount]);
 
   const value = useMemo<ChatContextValue>(
     () => ({
@@ -269,12 +333,14 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       loaded,
       hasMore,
       activeConversationId,
+      presenceByUserId,
       refreshConversations,
       refreshUnreadCount,
       loadMoreConversations,
       markConversationRead,
       setActiveConversationId,
       subscribeToMessages,
+      subscribeToReadReceipts,
     }),
     [
       activeConversationId,
@@ -284,10 +350,12 @@ export const ChatProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
       loadMoreConversations,
       loading,
       markConversationRead,
+      presenceByUserId,
       refreshConversations,
       refreshUnreadCount,
       setActiveConversationId,
       subscribeToMessages,
+      subscribeToReadReceipts,
       unreadCount,
     ],
   );

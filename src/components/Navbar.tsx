@@ -63,7 +63,7 @@ const Navbar: React.FC<NavbarProps> = ({ onOpenFriends, className = '' }) => {
           {isLoggedIn && (
             <Link
               to="/chats"
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-hover"
+              className="relative hidden h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-hover md:inline-flex"
               aria-label={chatUnreadCount > 0 ? `Chats (${chatUnreadCount} unread)` : 'Chats'}
             >
               <MessageCircle size={20} />

@@ -1,5 +1,10 @@
 import { createContext, useContext } from 'react';
-import type { ChatConversation, ChatMessage } from '../types/chat';
+import type {
+  ChatConversation,
+  ChatMessage,
+  ChatPresenceState,
+  ChatReadReceiptEvent,
+} from '../types/chat';
 
 export interface ChatContextValue {
   conversations: ChatConversation[];
@@ -8,12 +13,14 @@ export interface ChatContextValue {
   loaded: boolean;
   hasMore: boolean;
   activeConversationId: number | null;
+  presenceByUserId: Record<number, ChatPresenceState>;
   refreshConversations: () => Promise<void>;
   refreshUnreadCount: () => Promise<void>;
   loadMoreConversations: () => Promise<void>;
   markConversationRead: (conversationId: number) => Promise<void>;
   setActiveConversationId: (conversationId: number | null) => void;
   subscribeToMessages: (listener: (message: ChatMessage) => void) => () => void;
+  subscribeToReadReceipts: (listener: (event: ChatReadReceiptEvent) => void) => () => void;
 }
 
 export const ChatContext = createContext<ChatContextValue | null>(null);

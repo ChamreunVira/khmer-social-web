@@ -195,7 +195,7 @@ const Home = () => {
     ];
 
     return (
-        <main className="min-h-screen w-full bg-page pb-16 md:pb-0">
+        <main className="min-h-screen w-full bg-page pb-20 md:pb-0">
             {/* Mobile top bar (tablet and desktop use the left nav) */}
             <Navbar onOpenFriends={() => setIsFriendsOpen(true)} className="md:hidden" />
 

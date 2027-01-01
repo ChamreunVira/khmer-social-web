@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Check,
+  CheckCheck,
   Loader2,
   MessageCircle,
   MessageSquarePlus,
@@ -24,7 +26,7 @@ import NewChatModal from '../components/NewChatModal';
 import { useAppContext } from '../context/appContext';
 import { useChatContext } from '../context/chatContext';
 import { chatService } from '../service/chatService';
-import type { ChatConversation, ChatMessage } from '../types/chat';
+import type { ChatConversation, ChatMessage, ChatReadReceiptEvent } from '../types/chat';
 import { formatPrice } from '../types/marketplace';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatPostTime, getDisplayName } from '../lib/format';
@@ -52,6 +54,32 @@ const formatMessageTime = (value: string): string => {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
+const formatLastSeenLabel = (value?: string | null): string => {
+  if (!value) return 'Offline';
+  const formatted = formatPostTime(value);
+  if (formatted === 'now') return 'Last seen just now';
+  if (/^\d+[mhd]$/.test(formatted)) return `Last seen ${formatted} ago`;
+  return `Last seen ${formatted}`;
+};
+
+const applyReadReceiptToMessages = (
+  messages: ChatMessage[],
+  receipt: ChatReadReceiptEvent,
+  currentUserId?: number,
+): ChatMessage[] => {
+  if (!currentUserId) return messages;
+  const receiptIds = new Set(receipt.messageIds ?? []);
+  const readAtMs = new Date(receipt.readAt).getTime();
+  return messages.map((message) => {
+    if (message.isRead || message.sender?.userId !== currentUserId) return message;
+    const matches = receiptIds.size > 0
+      ? receiptIds.has(message.id)
+      : !Number.isNaN(readAtMs) && new Date(message.createdAt).getTime() <= readAtMs;
+    if (!matches) return message;
+    return { ...message, isRead: true, readAt: receipt.readAt };
+  });
+};
+
 const Chat = () => {
   const { conversationId } = useParams<{ conversationId?: string }>();
   const navigate = useNavigate();
@@ -61,11 +89,13 @@ const Chat = () => {
     loading: conversationsLoading,
     loaded,
     hasMore,
+    presenceByUserId,
     refreshConversations,
     loadMoreConversations,
     markConversationRead,
     setActiveConversationId,
     subscribeToMessages,
+    subscribeToReadReceipts,
   } = useChatContext();
 
   const numericConversationId = Number(conversationId);
@@ -89,6 +119,7 @@ const Chat = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const readReceiptRef = useRef<ChatReadReceiptEvent | null>(null);
 
   useEffect(() => subscribeToSoundPreference(setSoundEnabledState), []);
 
@@ -113,6 +144,7 @@ const Chat = () => {
   }, [refreshConversations]);
 
   useEffect(() => {
+    readReceiptRef.current = null;
     if (!conversationId) {
       setActiveConversationId(null);
       setActiveConversation(null);
@@ -187,9 +219,13 @@ const Chat = () => {
     if (!hasValidConversationId) return;
     const unsubscribe = subscribeToMessages((incoming) => {
       if (incoming.conversationId !== numericConversationId) return;
-      setMessages((prev) =>
-        prev.some((message) => message.id === incoming.id) ? prev : [...prev, incoming],
-      );
+      setMessages((prev) => {
+        if (prev.some((message) => message.id === incoming.id)) return prev;
+        const next = [...prev, incoming];
+        return readReceiptRef.current
+          ? applyReadReceiptToMessages(next, readReceiptRef.current, userProfile?.id)
+          : next;
+      });
       if (incoming.sender?.userId !== userProfile?.id) {
         void markConversationRead(numericConversationId);
       }
@@ -204,6 +240,15 @@ const Chat = () => {
     subscribeToMessages,
     userProfile?.id,
   ]);
+
+  useEffect(() => {
+    if (!hasValidConversationId) return;
+    return subscribeToReadReceipts((receipt) => {
+      if (receipt.conversationId !== numericConversationId) return;
+      readReceiptRef.current = receipt;
+      setMessages((prev) => applyReadReceiptToMessages(prev, receipt, userProfile?.id));
+    });
+  }, [hasValidConversationId, numericConversationId, subscribeToReadReceipts, userProfile?.id]);
 
   const conversation = useMemo(
     () =>
@@ -248,7 +293,13 @@ const Chat = () => {
       });
       if (response.success && response.data) {
         const sent = response.data;
-        setMessages((prev) => (prev.some((message) => message.id === sent.id) ? prev : [...prev, sent]));
+        setMessages((prev) => {
+          if (prev.some((message) => message.id === sent.id)) return prev;
+          const next = [...prev, sent];
+          return readReceiptRef.current
+            ? applyReadReceiptToMessages(next, readReceiptRef.current, userProfile?.id)
+            : next;
+        });
         setComposerText('');
         setAttachment(null);
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -306,6 +357,12 @@ const Chat = () => {
   const otherParticipant = conversation?.otherParticipant ?? null;
   const otherName = getDisplayName(otherParticipant);
   const currentUserId = userProfile?.id;
+  const otherParticipantId = otherParticipant?.userId ?? null;
+  const otherPresence = otherParticipantId ? presenceByUserId[otherParticipantId] : undefined;
+  const otherOnline = otherPresence?.online ?? Boolean(conversation?.otherParticipantOnline);
+  const otherLastSeenAt =
+    otherPresence?.lastSeenAt ?? conversation?.otherParticipantLastSeenAt ?? null;
+  const otherPresenceLabel = otherOnline ? 'Online' : formatLastSeenLabel(otherLastSeenAt);
 
   const renderAttachment = (message: ChatMessage) => {
     if (!message.attachmentUrl) return null;
@@ -428,6 +485,11 @@ const Chat = () => {
                   {conversations.map((item) => {
                     const name = getDisplayName(item.otherParticipant);
                     const isSelected = item.id === numericConversationId;
+                    const participantId = item.otherParticipant?.userId;
+                    const isOnline = participantId
+                      ? (presenceByUserId[participantId]?.online ??
+                          Boolean(item.otherParticipantOnline))
+                      : false;
                     return (
                       <li key={item.id}>
                         <button
@@ -437,11 +499,23 @@ const Chat = () => {
                             isSelected ? 'bg-brand-soft/70' : 'hover:bg-hover/70'
                           }`}
                         >
-                          <Avatar
-                            src={item.otherParticipant?.profile}
-                            name={name}
-                            size="md"
-                          />
+                          <span
+                            className="relative shrink-0"
+                            title={isOnline ? 'Online' : 'Offline'}
+                          >
+                            <Avatar
+                              src={item.otherParticipant?.profile}
+                              name={name}
+                              size="md"
+                            />
+                            <span
+                              className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-[var(--bg-surface)] ${
+                                isOnline ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            {isOnline && <span className="sr-only">Online</span>}
+                          </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center justify-between gap-2">
                               <span className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold text-ink">
@@ -553,11 +627,27 @@ const Chat = () => {
                             <span className="truncate">{otherName}</span>
                             {otherParticipant?.verified && <VerifiedBadge size="xs" />}
                           </span>
-                          {conversation?.listing && (
-                            <span className="block truncate text-xs text-muted">
-                              {conversation.listing.title}
+                          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
+                            <span
+                              className={`inline-flex shrink-0 items-center gap-1 font-medium ${
+                                otherOnline
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-muted'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  otherOnline ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
+                              />
+                              {otherPresenceLabel}
                             </span>
-                          )}
+                            {conversation?.listing && (
+                              <span className="truncate text-muted">
+                                · {conversation.listing.title}
+                              </span>
+                            )}
+                          </span>
                         </span>
                       </button>
 
@@ -685,13 +775,29 @@ const Chat = () => {
                                     </p>
                                   )}
                                   <span
-                                    className={`mt-1 block text-right text-[10px] leading-none ${
+                                    className={`mt-1 flex items-center justify-end gap-1 text-[10px] leading-none ${
                                       isOwn
                                         ? 'text-white/70 dark:text-slate-900/60'
                                         : 'text-muted'
                                     }`}
                                   >
                                     {formatMessageTime(message.createdAt)}
+                                    {isOwn && (
+                                      <span
+                                        className={`inline-flex items-center gap-0.5 font-medium ${
+                                          message.isRead
+                                            ? 'text-white/90 dark:text-slate-900/80'
+                                            : 'text-white/60 dark:text-slate-900/50'
+                                        }`}
+                                      >
+                                        {message.isRead ? (
+                                          <CheckCheck size={11} />
+                                        ) : (
+                                          <Check size={11} />
+                                        )}
+                                        {message.isRead ? 'Seen' : 'Sent'}
+                                      </span>
+                                    )}
                                   </span>
                                 </div>
                               </div>

@@ -4,14 +4,16 @@ import { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AppContextProvider } from '../context/appContext';
 import { useChatContext } from '../context/chatContext';
-import AccountMenu from './AccountMenu';
+import Avatar from './Avatar';
+import { getDisplayName } from '../lib/format';
 import { getProfilePath } from '../lib/routes';
 
 type Item = {
-  icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; className?: string }>;
+  icon?: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; className?: string }>;
   title: string;
   path: string;
   badge?: number | string;
+  isProfile?: boolean;
 };
 
 const BottomNav = () => {
@@ -20,6 +22,7 @@ const BottomNav = () => {
   const userProfile = context?.userProfile ?? null;
   const savedCount = context?.savedPostIds?.length ?? 0;
   const profilePath = getProfilePath(userProfile?.nickname) ?? '/profile/edit';
+  const displayName = userProfile ? getDisplayName(userProfile) : 'Profile';
   const { unreadCount: chatUnreadCount } = useChatContext();
 
   const items: Item[] = [
@@ -38,7 +41,7 @@ const BottomNav = () => {
       path: '/saved',
       badge: savedCount > 0 ? savedCount : undefined,
     },
-    { icon: User, title: 'Profile', path: profilePath },
+    { icon: User, title: 'Profile', path: profilePath, isProfile: true },
   ];
 
   return (
@@ -46,7 +49,7 @@ const BottomNav = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       aria-label="Mobile navigation"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-7">
+      <div className="mx-auto grid max-w-lg grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -56,23 +59,35 @@ const BottomNav = () => {
               key={item.title}
               to={item.path}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-h-14 flex-col items-center justify-center gap-1 px-2 text-xs font-medium transition-colors ${
+              className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-none transition-colors ${
                 isActive ? 'font-semibold text-brand' : 'text-muted hover:text-ink'
               }`}
             >
-              <Icon size={21} strokeWidth={isActive ? 2.4 : 2} fill={isActive ? 'currentColor' : 'none'} />
-              <span>{item.title}</span>
+              {item.isProfile ? (
+                userProfile ? (
+                  <Avatar
+                    src={userProfile.profile}
+                    name={displayName}
+                    size="xs"
+                    className={
+                      isActive ? 'ring-2 ring-brand ring-offset-2 ring-offset-surface' : ''
+                    }
+                  />
+                ) : (
+                  <User size={21} strokeWidth={isActive ? 2.4 : 2} fill={isActive ? 'currentColor' : 'none'} />
+                )
+              ) : (
+                Icon && <Icon size={21} strokeWidth={isActive ? 2.4 : 2} fill={isActive ? 'currentColor' : 'none'} />
+              )}
+              <span className="max-w-full truncate">{item.title}</span>
               {item.badge !== undefined && (
-                <span className="absolute right-[calc(50%-18px)] top-1.5 rounded-full bg-brand-soft px-1.5 text-xs font-semibold leading-4 text-brand">
+                <span className="absolute left-1/2 top-1 ml-2.5 min-w-4 rounded-full bg-brand-soft px-1 text-center text-[10px] font-semibold leading-4 text-brand">
                   {item.badge}
                 </span>
               )}
             </Link>
           );
         })}
-        <div className="flex min-h-14 flex-col items-center justify-center gap-1 px-2">
-          <AccountMenu variant="bottom" compact />
-        </div>
       </div>
     </nav>
   );

@@ -25,6 +25,8 @@ export interface ChatConversation {
   id: number;
   type: ChatConversationType;
   otherParticipant: ChatParticipant | null;
+  otherParticipantOnline?: boolean;
+  otherParticipantLastSeenAt?: string | null;
   listing: ChatListingSummary | null;
   lastMessagePreview: string | null;
   lastMessageAt: string;
@@ -32,6 +34,28 @@ export interface ChatConversation {
   createdAt: string;
   updatedAt?: string | null;
 }
+
+export interface ChatPresenceState {
+  online: boolean;
+  lastSeenAt: string | null;
+}
+
+export interface ChatPresenceEvent {
+  eventType: 'PRESENCE';
+  userId: number;
+  online: boolean;
+  lastSeenAt?: string | null;
+}
+
+export interface ChatReadReceiptEvent {
+  eventType: 'READ_RECEIPT';
+  conversationId: number;
+  readerId: number;
+  readAt: string;
+  messageIds?: number[];
+}
+
+export type ChatRealtimeEvent = ChatPresenceEvent | ChatReadReceiptEvent;
 
 export interface ChatMessage {
   id: number;
