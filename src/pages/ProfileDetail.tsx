@@ -15,6 +15,7 @@ import {
     User,
     UserCheck,
     UserPlus,
+    Video,
     X,
     ZoomIn,
     ZoomOut,
@@ -27,6 +28,7 @@ import { postService } from "../service/PostService";
 import { friendService } from "../service/friendService";
 import { chatService } from "../service/chatService";
 import { AppContextProvider } from "../context/appContext";
+import { useCallContext } from "../context/callContext";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
 import PostMediaGallery from "../components/PostMediaGallery";
@@ -50,6 +52,7 @@ const ProfileDetail = () => {
     const navigate = useNavigate();
     const context = useContext(AppContextProvider);
     const currentUser = context?.userProfile ?? null;
+    const { startDirectCall } = useCallContext();
 
     const [profileData, setProfileData] = useState<ProfileResponse | null>(null);
     const [posts, setPosts] = useState<PostResponse[]>([]);
@@ -376,6 +379,38 @@ const ProfileDetail = () => {
                                     >
                                         <MessageCircle className="w-4 h-4" /> Message
                                     </button>
+                                )}
+                                {!isSelf && isFriend && profileData?.id && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void startDirectCall(profileData.id, "AUDIO").catch(
+                                                    () => undefined
+                                                )
+                                            }
+                                            className="btn-secondary text-sm gap-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                                            title={`Audio call ${userDisplayName}`}
+                                            aria-label={`Audio call ${userDisplayName}`}
+                                        >
+                                            <Phone className="w-4 h-4" />
+                                            <span className="hidden sm:inline">Audio</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                void startDirectCall(profileData.id, "VIDEO").catch(
+                                                    () => undefined
+                                                )
+                                            }
+                                            className="btn-secondary text-sm gap-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                                            title={`Video call ${userDisplayName}`}
+                                            aria-label={`Video call ${userDisplayName}`}
+                                        >
+                                            <Video className="w-4 h-4" />
+                                            <span className="hidden sm:inline">Video</span>
+                                        </button>
+                                    </>
                                 )}
                             </div>
                         </div>

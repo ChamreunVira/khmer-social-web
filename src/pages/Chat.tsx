@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bell,
@@ -10,9 +10,12 @@ import {
   MessageCircle,
   MessageSquarePlus,
   Paperclip,
+  Phone,
+  PhoneCall,
   Send,
   Store,
   Trash2,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -27,6 +30,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import NewChatModal from '../components/NewChatModal';
 import { useAppContext } from '../context/appContext';
 import { useChatContext } from '../context/chatContext';
+import { useCallContext } from '../context/callContext';
 import { chatService } from '../service/chatService';
 import type { ChatConversation, ChatMessage, ChatReadReceiptEvent } from '../types/chat';
 import { formatPrice } from '../types/marketplace';
@@ -86,6 +90,7 @@ const Chat = () => {
   const { conversationId } = useParams<{ conversationId?: string }>();
   const navigate = useNavigate();
   const { userProfile, setIsPostModelOpen } = useAppContext();
+  const { startDirectCall } = useCallContext();
   const {
     conversations,
     loading: conversationsLoading,
@@ -428,6 +433,12 @@ const Chat = () => {
     }
   };
 
+  const handleStartCall = (callType: 'AUDIO' | 'VIDEO') => {
+    const targetId = conversation?.otherParticipant?.userId;
+    if (!targetId) return;
+    void startDirectCall(targetId, callType).catch(() => undefined);
+  };
+
   const otherParticipant = conversation?.otherParticipant ?? null;
   const otherName = getDisplayName(otherParticipant);
   const currentUserId = userProfile?.id;
@@ -510,6 +521,14 @@ const Chat = () => {
                 </h1>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
+                <Link
+                  to="/calls"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:bg-hover hover:text-ink"
+                  title="Call history"
+                  aria-label="Call history"
+                >
+                  <PhoneCall size={16} />
+                </Link>
                 <button
                   type="button"
                   onClick={handleToggleSound}
@@ -731,6 +750,29 @@ const Chat = () => {
                           </span>
                         </span>
                       </button>
+
+                      {conversation?.type === 'DIRECT' && otherParticipant?.userId && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleStartCall('AUDIO')}
+                            className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-ink"
+                            title={`Audio call ${otherName}`}
+                            aria-label={`Audio call ${otherName}`}
+                          >
+                            <Phone size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleStartCall('VIDEO')}
+                            className="rounded-full p-2 text-muted transition-colors hover:bg-hover hover:text-ink"
+                            title={`Video call ${otherName}`}
+                            aria-label={`Video call ${otherName}`}
+                          >
+                            <Video size={17} />
+                          </button>
+                        </>
+                      )}
 
                       <button
                         type="button"

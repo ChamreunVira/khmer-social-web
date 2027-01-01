@@ -1,20 +1,13 @@
-import axios, {
-  type AxiosError,
-  type AxiosInstance,
-  type AxiosProgressEvent,
-  type AxiosRequestConfig,
-} from 'axios';
+import axios, { type AxiosError, type AxiosInstance, type AxiosProgressEvent, type AxiosRequestConfig } from 'axios';
 import { getToken, removeToken } from '../utils/tokenManager';
 import { notifyUnauthorized } from './authEvents';
 
-const baseUrl = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrender.com/api/v1';
+const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const configuredUploadTimeout = Number(import.meta.env.VITE_UPLOAD_TIMEOUT_MS);
 export const UPLOAD_TIMEOUT_MS =
-  Number.isFinite(configuredUploadTimeout) && configuredUploadTimeout > 0
-    ? configuredUploadTimeout
-    : 10 * 60 * 1000;
+  Number.isFinite(configuredUploadTimeout) && configuredUploadTimeout > 0 ? configuredUploadTimeout : 10 * 60 * 1000;
 
 export interface UploadRequestOptions {
   onProgress?: (percent: number) => void;
@@ -22,11 +15,7 @@ export interface UploadRequestOptions {
   timeout?: number;
 }
 
-export const buildUploadConfig = ({
-  onProgress,
-  signal,
-  timeout,
-}: UploadRequestOptions = {}): AxiosRequestConfig => ({
+export const buildUploadConfig = ({ onProgress, signal, timeout }: UploadRequestOptions = {}): AxiosRequestConfig => ({
   timeout: timeout ?? UPLOAD_TIMEOUT_MS,
   signal,
   onUploadProgress: onProgress
@@ -94,23 +83,14 @@ export const apiRequest = async <T>(config: AxiosRequestConfig): Promise<T> => {
 export const apiGet = <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
   apiRequest<T>({ ...config, method: 'GET', url });
 
-export const apiPost = <T>(
-  url: string,
-  data?: unknown,
-  config?: AxiosRequestConfig,
-): Promise<T> => apiRequest<T>({ ...config, method: 'POST', url, data });
+export const apiPost = <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  apiRequest<T>({ ...config, method: 'POST', url, data });
 
-export const apiPut = <T>(
-  url: string,
-  data?: unknown,
-  config?: AxiosRequestConfig,
-): Promise<T> => apiRequest<T>({ ...config, method: 'PUT', url, data });
+export const apiPut = <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  apiRequest<T>({ ...config, method: 'PUT', url, data });
 
-export const apiPatch = <T>(
-  url: string,
-  data?: unknown,
-  config?: AxiosRequestConfig,
-): Promise<T> => apiRequest<T>({ ...config, method: 'PATCH', url, data });
+export const apiPatch = <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> =>
+  apiRequest<T>({ ...config, method: 'PATCH', url, data });
 
 export const apiDelete = <T>(url: string, config?: AxiosRequestConfig): Promise<T> =>
   apiRequest<T>({ ...config, method: 'DELETE', url });

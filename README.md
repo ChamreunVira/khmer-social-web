@@ -25,6 +25,10 @@ VITE_SITE_URL=https://your-domain.com
 VITE_YOUTUBE_API_KEY=your_youtube_data_api_key
 ```
 
+LiveKit calling requires **no** frontend environment variables. The backend issues a signed
+LiveKit join token and returns the client URL from `POST /api/v1/calls/{callId}/token`.
+Never place `LIVEKIT_URL`, `LIVEKIT_API_KEY`, or `LIVEKIT_API_SECRET` in frontend `.env` files.
+
 ## Features
 
 - **SEO:** page titles, social previews, sitemap, and PWA icons.
@@ -33,6 +37,13 @@ VITE_YOUTUBE_API_KEY=your_youtube_data_api_key
 - **Notifications:** navbar bell with real-time unread badge, dropdown with avatars/icons, mark-read and mark-all-read, friend-request actions, per-conversation mute controls in chat, and a notification settings page at `/settings/notifications`. Chat notifications include the sender name/avatar, a short message preview, and open `/messages/{conversationId}` (the `/chats/{conversationId}` route remains available).
 - **Web Push:** service worker (`public/sw.js`) for background browser notifications when the site is closed, grouped chat notifications with sender icons, multi-device subscriptions with device names, explicit permission opt-in, and logout cleanup. The VAPID public key is fetched from the backend (`GET /notifications/push/public-key`); the VAPID private key must never be placed in frontend env files.
 - **Cross-tab sync:** STOMP updates plus BroadcastChannel/localStorage coordination keep tabs and devices in sync for notifications, read state, conversation mute state, and unread chat counts. Only one tab shows a toast popup for a notification, and chat alerts are suppressed while the receiver has that conversation open and visible.
+- **Calls:** 1-to-1 and group audio/video calls powered by LiveKit (`livekit-client`), with a global incoming-call prompt over STOMP (`/user/queue/call-events`), call history and group-call creation at `/calls`, in-call mute, camera toggle, screen sharing, participant list, host removal, invite friends, token refresh/rejoin handling, and call buttons in direct chat and friend profiles. Incoming calls ring with accept/decline controls; call pages live at `/calls/:callId`.
+
+## Calls Setup
+
+- Add the LiveKit credentials (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`) only to the **backend** environment (see backend `.env.example`).
+- Ensure the backend API URL is set in `VITE_API_URL`; the call UI uses the existing REST API and STOMP `/ws` connection.
+- In the LiveKit dashboard, point the webhook to `https://<your-api-host>/api/v1/calls/livekit/webhook` so room/participant lifecycle events stay in sync.
 
 ## Upload Limits
 
