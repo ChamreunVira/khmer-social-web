@@ -36,11 +36,7 @@ import type { ChatConversation, ChatMessage, ChatReadReceiptEvent } from '../typ
 import { formatPrice } from '../types/marketplace';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatPostTime, getDisplayName } from '../lib/format';
-import {
-  isSoundEnabled,
-  setSoundEnabled,
-  subscribeToSoundPreference,
-} from '../lib/sound';
+import { isSoundEnabled, setSoundEnabled, subscribeToSoundPreference } from '../lib/sound';
 import { useSeo } from '../lib/seo';
 
 const MESSAGES_PAGE_SIZE = 30;
@@ -51,9 +47,7 @@ const formatMessageTime = (value: string): string => {
   if (Number.isNaN(date.getTime())) return '';
   const now = new Date();
   const sameDay =
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate();
+    date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
   if (sameDay) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
@@ -78,9 +72,10 @@ const applyReadReceiptToMessages = (
   const readAtMs = new Date(receipt.readAt).getTime();
   return messages.map((message) => {
     if (message.isRead || message.sender?.userId !== currentUserId) return message;
-    const matches = receiptIds.size > 0
-      ? receiptIds.has(message.id)
-      : !Number.isNaN(readAtMs) && new Date(message.createdAt).getTime() <= readAtMs;
+    const matches =
+      receiptIds.size > 0
+        ? receiptIds.has(message.id)
+        : !Number.isNaN(readAtMs) && new Date(message.createdAt).getTime() <= readAtMs;
     if (!matches) return message;
     return { ...message, isRead: true, readAt: receipt.readAt };
   });
@@ -107,8 +102,7 @@ const Chat = () => {
   } = useChatContext();
 
   const numericConversationId = Number(conversationId);
-  const hasValidConversationId =
-    Number.isInteger(numericConversationId) && numericConversationId > 0;
+  const hasValidConversationId = Number.isInteger(numericConversationId) && numericConversationId > 0;
 
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [conversationLoading, setConversationLoading] = useState(false);
@@ -228,8 +222,7 @@ const Chat = () => {
 
   useEffect(() => {
     if (!hasValidConversationId) return;
-    const visible = () =>
-      typeof document === 'undefined' || document.visibilityState === 'visible';
+    const visible = () => typeof document === 'undefined' || document.visibilityState === 'visible';
     const syncActiveState = (isVisible: boolean) => {
       if (isVisible) {
         void chatService.markConversationActive(numericConversationId).catch(() => undefined);
@@ -313,10 +306,7 @@ const Chat = () => {
   }, [hasValidConversationId, numericConversationId, subscribeToReadReceipts, userProfile?.id]);
 
   const conversation = useMemo(
-    () =>
-      activeConversation ??
-      conversations.find((item) => item.id === numericConversationId) ??
-      null,
+    () => activeConversation ?? conversations.find((item) => item.id === numericConversationId) ?? null,
     [activeConversation, conversations, numericConversationId],
   );
 
@@ -324,11 +314,7 @@ const Chat = () => {
     if (loadingOlder || !hasMoreMessages || !hasValidConversationId) return;
     setLoadingOlder(true);
     try {
-      const response = await chatService.getMessages(
-        numericConversationId,
-        messagePage + 1,
-        MESSAGES_PAGE_SIZE,
-      );
+      const response = await chatService.getMessages(numericConversationId, messagePage + 1, MESSAGES_PAGE_SIZE);
       if (response.success && response.data) {
         const olderMessages = [...(response.data.content ?? [])].reverse();
         setMessages((prev) => [...olderMessages, ...prev]);
@@ -385,9 +371,7 @@ const Chat = () => {
       return;
     }
     const isSupported =
-      file.type.startsWith('image/') ||
-      file.type.startsWith('audio/') ||
-      file.type.startsWith('video/');
+      file.type.startsWith('image/') || file.type.startsWith('audio/') || file.type.startsWith('video/');
     if (!isSupported) {
       toast.error('Attachment must be an image, audio, or video file.');
       event.target.value = '';
@@ -422,9 +406,7 @@ const Chat = () => {
     setMuteBusy(true);
     try {
       const updated = await setConversationMuted(numericConversationId, nextMuted);
-      setActiveConversation((prev) =>
-        prev && prev.id === updated.id ? { ...prev, ...updated } : prev,
-      );
+      setActiveConversation((prev) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
       toast.success(nextMuted ? 'Conversation muted.' : 'Conversation unmuted.');
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Failed to update conversation mute setting.'));
@@ -445,8 +427,7 @@ const Chat = () => {
   const otherParticipantId = otherParticipant?.userId ?? null;
   const otherPresence = otherParticipantId ? presenceByUserId[otherParticipantId] : undefined;
   const otherOnline = otherPresence?.online ?? Boolean(conversation?.otherParticipantOnline);
-  const otherLastSeenAt =
-    otherPresence?.lastSeenAt ?? conversation?.otherParticipantLastSeenAt ?? null;
+  const otherLastSeenAt = otherPresence?.lastSeenAt ?? conversation?.otherParticipantLastSeenAt ?? null;
   const otherPresenceLabel = otherOnline ? 'Online' : formatLastSeenLabel(otherLastSeenAt);
 
   const renderAttachment = (message: ChatMessage) => {
@@ -454,12 +435,7 @@ const Chat = () => {
 
     if (message.type === 'IMAGE') {
       return (
-        <a
-          href={message.attachmentUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="block overflow-hidden rounded-xl"
-        >
+        <a href={message.attachmentUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl">
           <img
             src={message.attachmentUrl}
             alt={message.attachmentName || 'Chat image'}
@@ -475,13 +451,7 @@ const Chat = () => {
     }
 
     if (message.type === 'VIDEO') {
-      return (
-        <video
-          controls
-          src={message.attachmentUrl}
-          className="max-h-72 max-w-full rounded-xl"
-        />
-      );
+      return <video controls src={message.attachmentUrl} className="max-h-72 max-w-full rounded-xl" />;
     }
 
     return (
@@ -562,14 +532,8 @@ const Chat = () => {
                     <MessageCircle size={20} />
                   </div>
                   <p className="text-sm font-semibold text-ink">No conversations yet</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Start a chat from a profile or a marketplace listing.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setNewChatOpen(true)}
-                    className="btn mt-4 text-xs"
-                  >
+                  <p className="mt-1 text-xs text-muted">Start a chat from a profile or a marketplace listing.</p>
+                  <button type="button" onClick={() => setNewChatOpen(true)} className="btn mt-4 text-xs">
                     Start a chat
                   </button>
                 </div>
@@ -580,8 +544,7 @@ const Chat = () => {
                     const isSelected = item.id === numericConversationId;
                     const participantId = item.otherParticipant?.userId;
                     const isOnline = participantId
-                      ? (presenceByUserId[participantId]?.online ??
-                          Boolean(item.otherParticipantOnline))
+                      ? (presenceByUserId[participantId]?.online ?? Boolean(item.otherParticipantOnline))
                       : false;
                     return (
                       <li key={item.id}>
@@ -592,15 +555,8 @@ const Chat = () => {
                             isSelected ? 'bg-brand-soft/70' : 'hover:bg-hover/70'
                           }`}
                         >
-                          <span
-                            className="relative shrink-0"
-                            title={isOnline ? 'Online' : 'Offline'}
-                          >
-                            <Avatar
-                              src={item.otherParticipant?.profile}
-                              name={name}
-                              size="md"
-                            />
+                          <span className="relative shrink-0" title={isOnline ? 'Online' : 'Offline'}>
+                            <Avatar src={item.otherParticipant?.profile} name={name} size="md" />
                             <span
                               className={`absolute bottom-0 right-0 h-3 w-3 rounded-full ring-2 ring-[var(--bg-surface)] ${
                                 isOnline ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
@@ -614,22 +570,14 @@ const Chat = () => {
                               <span className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold text-ink">
                                 <span className="truncate">{name}</span>
                                 {item.otherParticipant?.verified && <VerifiedBadge size="xs" />}
-                                {item.muted && (
-                                  <BellOff
-                                    size={12}
-                                    className="shrink-0 text-muted"
-                                    aria-label="Muted"
-                                  />
-                                )}
+                                {item.muted && <BellOff size={12} className="shrink-0 text-muted" aria-label="Muted" />}
                               </span>
                               <span className="shrink-0 text-[11px] text-muted">
                                 {formatPostTime(item.lastMessageAt)}
                               </span>
                             </span>
                             <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
-                              {item.listing && (
-                                <Store size={12} className="shrink-0 text-brand" />
-                              )}
+                              {item.listing && <Store size={12} className="shrink-0 text-brand" />}
                               <span className="truncate">
                                 {item.listing ? `${item.listing.title} · ` : ''}
                                 {item.lastMessagePreview || 'Start the conversation'}
@@ -666,9 +614,7 @@ const Chat = () => {
 
           {/* Thread */}
           <div
-            className={`${
-              hasValidConversationId ? 'flex' : 'hidden md:flex'
-            } min-h-0 min-w-0 flex-1 flex-col bg-page`}
+            className={`${hasValidConversationId ? 'flex' : 'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col bg-page`}
           >
             {!hasValidConversationId ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
@@ -679,11 +625,7 @@ const Chat = () => {
                 <p className="mt-1 max-w-xs text-sm text-muted">
                   Select a conversation or start a new chat with a friend or marketplace seller.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setNewChatOpen(true)}
-                  className="btn mt-4 gap-1.5 text-sm"
-                >
+                <button type="button" onClick={() => setNewChatOpen(true)} className="btn mt-4 gap-1.5 text-sm">
                   <MessageSquarePlus size={16} />
                   New chat
                 </button>
@@ -717,11 +659,7 @@ const Chat = () => {
                         disabled={!otherParticipant?.nickname}
                         className="flex min-w-0 flex-1 items-center gap-2.5 text-left disabled:cursor-default"
                       >
-                        <Avatar
-                          src={otherParticipant?.profile}
-                          name={otherName}
-                          size="sm"
-                        />
+                        <Avatar src={otherParticipant?.profile} name={otherName} size="sm" />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1 truncate text-sm font-semibold text-ink">
                             <span className="truncate">{otherName}</span>
@@ -730,9 +668,7 @@ const Chat = () => {
                           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs">
                             <span
                               className={`inline-flex shrink-0 items-center gap-1 font-medium ${
-                                otherOnline
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-muted'
+                                otherOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted'
                               }`}
                             >
                               <span
@@ -743,9 +679,7 @@ const Chat = () => {
                               {otherPresenceLabel}
                             </span>
                             {conversation?.listing && (
-                              <span className="truncate text-muted">
-                                · {conversation.listing.title}
-                              </span>
+                              <span className="truncate text-muted">· {conversation.listing.title}</span>
                             )}
                           </span>
                         </span>
@@ -782,14 +716,10 @@ const Chat = () => {
                           conversation?.muted ? 'text-amber-600 dark:text-amber-400' : 'text-muted hover:text-ink'
                         }`}
                         title={
-                          conversation?.muted
-                            ? 'Unmute conversation notifications'
-                            : 'Mute conversation notifications'
+                          conversation?.muted ? 'Unmute conversation notifications' : 'Mute conversation notifications'
                         }
                         aria-label={
-                          conversation?.muted
-                            ? 'Unmute conversation notifications'
-                            : 'Mute conversation notifications'
+                          conversation?.muted ? 'Unmute conversation notifications' : 'Mute conversation notifications'
                         }
                         aria-pressed={Boolean(conversation?.muted)}
                       >
@@ -842,10 +772,7 @@ const Chat = () => {
                         {conversation.listing.title}
                       </span>
                       <span className="block text-xs font-medium text-brand">
-                        {formatPrice(
-                          Number(conversation.listing.price),
-                          conversation.listing.currency,
-                        )}
+                        {formatPrice(Number(conversation.listing.price), conversation.listing.currency)}
                         {' · '}
                         {conversation.listing.status === 'SOLD'
                           ? 'Sold'
@@ -886,22 +813,15 @@ const Chat = () => {
                           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-subtle text-muted">
                             <MessageCircle size={22} />
                           </div>
-                          <p className="text-sm font-semibold text-ink">
-                            Say hello to {otherName}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            Send a message to start the conversation.
-                          </p>
+                          <p className="text-sm font-semibold text-ink">Say hello to {otherName}</p>
+                          <p className="mt-1 text-xs text-muted">Send a message to start the conversation.</p>
                         </div>
                       ) : (
                         <div className="space-y-2.5">
                           {messages.map((message) => {
                             const isOwn = message.sender?.userId === currentUserId;
                             return (
-                              <div
-                                key={message.id}
-                                className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}
-                              >
+                              <div key={message.id} className={`flex ${isOwn ? 'justify-end' : 'justify-start'}`}>
                                 <div
                                   className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm ${
                                     isOwn
@@ -910,20 +830,14 @@ const Chat = () => {
                                   }`}
                                 >
                                   {message.attachmentUrl && (
-                                    <div className={message.content ? 'mb-1.5' : ''}>
-                                      {renderAttachment(message)}
-                                    </div>
+                                    <div className={message.content ? 'mb-1.5' : ''}>{renderAttachment(message)}</div>
                                   )}
                                   {message.content && (
-                                    <p className="whitespace-pre-wrap break-words leading-[1.5]">
-                                      {message.content}
-                                    </p>
+                                    <p className="whitespace-pre-wrap break-words leading-[1.5]">{message.content}</p>
                                   )}
                                   <span
                                     className={`mt-1 flex items-center justify-end gap-1 text-[10px] leading-none ${
-                                      isOwn
-                                        ? 'text-white/70 dark:text-slate-900/60'
-                                        : 'text-muted'
+                                      isOwn ? 'text-white/70 dark:text-slate-900/60' : 'text-muted'
                                     }`}
                                   >
                                     {formatMessageTime(message.createdAt)}
@@ -935,11 +849,7 @@ const Chat = () => {
                                             : 'text-white/60 dark:text-slate-900/50'
                                         }`}
                                       >
-                                        {message.isRead ? (
-                                          <CheckCheck size={11} />
-                                        ) : (
-                                          <Check size={11} />
-                                        )}
+                                        {message.isRead ? <CheckCheck size={11} /> : <Check size={11} />}
                                         {message.isRead ? 'Seen' : 'Sent'}
                                       </span>
                                     )}
@@ -963,9 +873,7 @@ const Chat = () => {
                   {attachment && (
                     <div className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-subtle px-3 py-2">
                       <Paperclip size={14} className="shrink-0 text-muted" />
-                      <span className="min-w-0 flex-1 truncate text-xs text-ink">
-                        {attachment.name}
-                      </span>
+                      <span className="min-w-0 flex-1 truncate text-xs text-ink">{attachment.name}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -1022,11 +930,7 @@ const Chat = () => {
                       title="Send message"
                       aria-label="Send message"
                     >
-                      {sending ? (
-                        <Loader2 size={17} className="animate-spin" />
-                      ) : (
-                        <Send size={17} />
-                      )}
+                      {sending ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
                     </button>
                   </div>
                 </form>
@@ -1039,10 +943,7 @@ const Chat = () => {
       <BottomNav />
 
       {newChatOpen && (
-        <NewChatModal
-          onClose={() => setNewChatOpen(false)}
-          onOpenConversation={handleOpenConversation}
-        />
+        <NewChatModal onClose={() => setNewChatOpen(false)} onOpenConversation={handleOpenConversation} />
       )}
 
       <ConfirmDialog

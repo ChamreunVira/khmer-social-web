@@ -10,7 +10,8 @@ import { friendService } from '../service/friendService';
 import type { NotificationItem, NotificationSyncEvent } from '../types/notification';
 import { getApiErrorMessage } from '../lib/apiError';
 import { getDisplayName } from '../lib/format';
-import { getNotificationMessage, getNotificationTarget } from '../lib/notificationUtils';
+import { getNotificationMessage, getNotificationTarget, getNotificationText } from '../lib/notificationUtils';
+import NotificationToast from '../components/NotificationToast';
 import {
   createCrossTabChannel,
   type CrossTabChannel,
@@ -86,6 +87,33 @@ const claimNotificationPopup = (notificationId: number): boolean => {
     return true;
   } catch {
     return true;
+  }
+};
+
+const showBrowserTabNotification = (
+  title: string,
+  body: string,
+  icon: string | null | undefined,
+  tag: string,
+  onClick: () => void,
+): void => {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (document.visibilityState === 'visible') return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const nativeNotification = new Notification(title, {
+      body,
+      icon: icon || '/icons/icon-192.png',
+      badge: '/favicon.svg',
+      tag,
+    });
+    nativeNotification.onclick = () => {
+      window.focus();
+      onClick();
+      nativeNotification.close();
+    };
+  } catch {
+    // Some mobile browsers require ServiceWorkerRegistration.showNotification instead.
   }
 };
 
@@ -245,8 +273,14 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
       if (source === 'stomp') {
         postChannel({ type: 'notification', source: instanceIdRef.current, item: incoming });
         if (claimNotificationPopup(incoming.id)) {
+          const actorName = getDisplayName(incoming.actor);
+          const actorAvatar = incoming.actor?.profile;
+          const openTarget = () => {
+            void markAsRead(incoming);
+            navigateRef.current(getNotificationTarget(incoming));
+          };
+
           if (incoming.type === 'CHAT_MESSAGE') {
-            const actorName = getDisplayName(incoming.actor);
             const message = getNotificationMessage(incoming, actorName);
             const key = String(chatConversationId ?? incoming.referenceId ?? 'unknown');
             const now = Date.now();
@@ -256,27 +290,46 @@ export const NotificationProvider: React.FC<React.PropsWithChildren> = ({ childr
                 ? previous.count + 1
                 : 1;
             chatToastStateRef.current[key] = { count, lastAt: now };
-            const text = `${actorName}: ${message}${
-              count > 1 ? ` (+${count - 1} more)` : ''
-            }`;
-            toast.info(text, {
-              onClick: () => {
-                void markAsRead(incoming);
-                navigateRef.current(getNotificationTarget(incoming));
+            const title = count > 1 ? `${actorName} (+${count - 1} more)` : actorName;
+            toast(
+              <NotificationToast
+                actorName={actorName}
+                actorAvatar={actorAvatar}
+                verified={incoming.actor?.verified}
+                title={title}
+                body={message}
+              />,
+              {
+                onClick: openTarget,
+                toastId: `chat-${key}`,
               },
-              toastId: `chat-${key}`,
-            });
+            );
+            showBrowserTabNotification(title, message, actorAvatar, `chat-${key}`, openTarget);
           } else {
             playNotificationSound();
-            const actorName = getDisplayName(incoming.actor);
-            const message = getNotificationMessage(incoming, actorName);
-            toast.info(message, {
-              onClick: () => {
-                void markAsRead(incoming);
-                navigateRef.current(getNotificationTarget(incoming));
+            const fallbackTitle = `${actorName} ${getNotificationText(incoming)}`;
+            const title = incoming.title?.trim() || fallbackTitle;
+            const body = incoming.body?.trim() || (incoming.title?.trim() ? fallbackTitle : '');
+            toast(
+              <NotificationToast
+                actorName={actorName}
+                actorAvatar={actorAvatar}
+                verified={incoming.actor?.verified}
+                title={title}
+                body={body}
+              />,
+              {
+                onClick: openTarget,
+                toastId: `notif-${incoming.id}`,
               },
-              toastId: `notif-${incoming.id}`,
-            });
+            );
+            showBrowserTabNotification(
+              title,
+              body || fallbackTitle,
+              actorAvatar,
+              `khsocial-notification-${incoming.id}`,
+              openTarget,
+            );
           }
         }
       }
