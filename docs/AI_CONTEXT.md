@@ -5,10 +5,10 @@ Quick orientation for AI coding agents working on the frontend.
 ## Stack
 
 - React 19 + TypeScript + Vite, Bun as package manager
-- React Router (`src/routes/AppRoute.tsx`)
+- React Router (`src/app/AppRoute.tsx`)
 - Axios wrapper (`src/lib/axios.ts`, base URL `VITE_API_URL` + `/api/v1`)
 - STOMP WebSocket via `@stomp/stompjs` (`src/lib/wsUrl.ts`)
-- Tailwind-based theme classes (`bg-page`, `bg-surface`, `bg-subtle`, `text-ink`, `text-muted`, `border-line`, `btn`, `btn-secondary`, `card`) in `src/index.css`
+- Tailwind-based theme classes (`bg-page`, `bg-surface`, `bg-subtle`, `text-ink`, `text-muted`, `border-line`, `btn`, `btn-secondary`, `card`) in `src/styles/index.css`
 - `livekit-client` for real-time audio/video calls
 
 ## Calling Feature
@@ -23,15 +23,15 @@ The backend returns a short-lived signed LiveKit token and the client `wss://` U
 
 | File | Purpose |
 |---|---|
-| `src/types/call.ts` | Call DTO/response/event types. |
-| `src/service/callService.ts` | Typed REST client for `/calls/*`. |
-| `src/context/callContext.ts` | Context interface + `useCallContext` hook. |
-| `src/context/CallContext.tsx` | Global STOMP `/user/queue/call-events` listener, pending incoming calls, accept/reject, start direct/group call, global incoming modal. |
-| `src/components/IncomingCallModal.tsx` | Global incoming call modal with Accept/Decline. |
-| `src/components/InviteCallParticipantsModal.tsx` | Host modal to invite friends into an active group call. |
-| `src/components/NewGroupCallModal.tsx` | Group call creation modal (title, audio/video, friend picker). |
-| `src/pages/CallPage.tsx` | `/calls/:callId` live call UI using LiveKit (`Room`). |
-| `src/pages/CallsPage.tsx` | `/calls` call history, callback button, group-call launcher. |
+| `src/features/calls/types/call.ts` | Call DTO/response/event types. |
+| `src/features/calls/api/callService.ts` | Typed REST client for `/calls/*`. |
+| `src/features/calls/context/callContext.ts` | Context interface + `useCallContext` hook. |
+| `src/features/calls/context/CallContext.tsx` | Global STOMP `/user/queue/call-events` listener, pending incoming calls, accept/reject, start direct/group call, global incoming modal. |
+| `src/features/calls/components/IncomingCallModal.tsx` | Global incoming call modal with Accept/Decline. |
+| `src/features/calls/components/InviteCallParticipantsModal.tsx` | Host modal to invite friends into an active group call. |
+| `src/features/calls/components/NewGroupCallModal.tsx` | Group call creation modal (title, audio/video, friend picker). |
+| `src/features/calls/CallPage.tsx` | `/calls/:callId` live call UI using LiveKit (`Room`). |
+| `src/features/calls/CallsPage.tsx` | `/calls` call history, callback button, group-call launcher. |
 
 ### Routes and entry points
 
@@ -88,13 +88,13 @@ Note: This frontend uses **Vite** (`VITE_*` env vars), not Next.js (`NEXT_PUBLIC
 
 | File | Purpose |
 |---|---|
-| `src/lib/firebase.ts` | Centralized single-init Firebase app + Messaging instance (`VITE_FIREBASE_*`). |
+| `src/features/notifications/utils/firebase.ts` | Centralized single-init Firebase app + Messaging instance (`VITE_FIREBASE_*`). |
 | `public/firebase-messaging-sw.js` | Service Worker for background FCM push (`push` + `notificationclick`, avatar icon fallback, chat grouping, foreground dedupe via `KH_PUSH_RECEIVED`). |
 | `public/sw.js` | Fallback Service Worker for direct VAPID Web Push when Firebase env vars are absent. |
-| `src/lib/push.ts` | Registers the active Service Worker, requests permission **only** on user click, handles FCM token registration/logout cleanup (plus VAPID fallback), and iOS standalone detection. |
-| `src/context/NotificationContext.tsx` | Single shared STOMP client per tab (`/user/queue/notifications` and `/user/queue/notification-events`), cross-tab dedupe (`BroadcastChannel` + `localStorage` claims), toast alerts. |
-| `src/components/NotificationBell.tsx` | Bell icon, live unread badge, dropdown with relative time, unread highlight, Accept/Reject for friend requests. |
-| `src/pages/NotificationSettings.tsx` | Explicit "Enable notifications" button, denied/unsupported states, iPhone/iPad Add-to-Home-Screen hint, per-type In-App & Push toggles. |
+| `src/features/notifications/utils/push.ts` | Registers the active Service Worker, requests permission **only** on user click, handles FCM token registration/logout cleanup (plus VAPID fallback), and iOS standalone detection. |
+| `src/features/notifications/context/NotificationContext.tsx` | Single shared STOMP client per tab (`/user/queue/notifications` and `/user/queue/notification-events`), cross-tab dedupe (`BroadcastChannel` + `localStorage` claims), toast alerts. |
+| `src/features/notifications/components/NotificationBell.tsx` | Bell icon, live unread badge, dropdown with relative time, unread highlight, Accept/Reject for friend requests. |
+| `src/features/notifications/NotificationSettings.tsx` | Explicit "Enable notifications" button, denied/unsupported states, iPhone/iPad Add-to-Home-Screen hint, per-type In-App & Push toggles. |
 
 ### Frontend environment variables (`.env` — never commit)
 

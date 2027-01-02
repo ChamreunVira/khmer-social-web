@@ -1,5 +1,5 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '../lib/axios';
-import type { ApiResponse } from '../types/api';
+import { apiDelete, apiGet, apiPost, apiPut } from '../../../lib/axios';
+import type { ApiResponse } from '../../../types/api';
 import type { JobPostItem, JobPostPage, JobPostPayload, JobType } from '../types/job';
 
 const buildFormData = (payload: JobPostPayload): FormData => {

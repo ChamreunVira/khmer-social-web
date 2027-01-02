@@ -2,17 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Search, Send, Trash2, Type, X, Youtube } from 'lucide-react';
 import { toast } from 'react-toastify';
 import type { StoryResponse } from '../types/story';
-import { storyService } from '../service/storyService';
-import { getApiErrorMessage } from '../lib/apiError';
-import { buildUploadConfig } from '../lib/axios';
+import { storyService } from '../api/storyService';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { buildUploadConfig } from '../../../lib/axios';
 import {
   ALLOWED_IMAGE_ACCEPT,
   MAX_STORY_IMAGE_SIZE_BYTES,
   optimizeStoryImage,
   validateImageFile,
-} from '../lib/mediaOptimizer';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { isYouTubeSearchConfigured, searchYouTubeMusic, type YouTubeVideo } from '../service/youtubeService';
+} from '../../../lib/mediaOptimizer';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { isYouTubeSearchConfigured, searchYouTubeMusic, type YouTubeVideo } from '../api/youtubeService';
 
 interface StoryCreatorModalProps {
   onClose: () => void;

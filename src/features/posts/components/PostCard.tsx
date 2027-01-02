@@ -15,24 +15,24 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import type { PostResponse } from '../types/post';
-import type { UserResponse } from '../types/auth';
+import type { UserResponse } from '../../auth';
 import { memo, useRef, useState } from 'react';
-import { postService } from '../service/PostService';
-import { commentService } from '../service/commentService';
+import { postService } from '../api/PostService';
+import { commentService } from '../api/commentService';
 import { toast } from 'react-toastify';
 import PopupPostComment from './CommentModal';
-import { friendService } from '../service/friendService';
+import { friendService } from '../../friends';
 import { useNavigate } from 'react-router-dom';
 import PostMediaGallery from './PostMediaGallery';
-import { getCachedComments, invalidateComments, removeCachedPost, updateCachedPost } from '../lib/postCache';
-import { useAppContext } from '../context/appContext';
-import { useClickOutside } from '../hooks/useClickOutside';
+import { getCachedComments, invalidateComments, removeCachedPost, updateCachedPost } from '../utils/postCache';
+import { useAppContext } from '../../../app/appContext';
+import { useClickOutside } from '../../../hooks/useClickOutside';
 import EditPostModal from './EditPostModal';
-import VerifiedBadge from './VerifiedBadge';
-import { getApiErrorMessage } from '../lib/apiError';
-import Avatar from './Avatar';
-import { formatPostTime, getDisplayName, getHandle } from '../lib/format';
-import { getPostPath, getProfilePath } from '../lib/routes';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import Avatar from '../../../components/ui/Avatar';
+import { formatPostTime, getDisplayName, getHandle } from '../../../lib/format';
+import { getPostPath, getProfilePath } from '../../../lib/routes';
 
 interface PostCardProps extends PostResponse {
   variant?: 'card' | 'stream';

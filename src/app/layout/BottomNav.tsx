@@ -2,11 +2,11 @@ import { Bookmark, Briefcase, Home, MessageCircle, Store, User } from 'lucide-re
 import type { ComponentType } from 'react';
 import { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AppContextProvider } from '../context/appContext';
-import { useChatContext } from '../context/chatContext';
-import Avatar from './Avatar';
-import { getDisplayName } from '../lib/format';
-import { getProfilePath } from '../lib/routes';
+import { AppContextProvider } from '../appContext';
+import { useChatContext } from '../../features/chat';
+import Avatar from '../../components/ui/Avatar';
+import { getDisplayName } from '../../lib/format';
+import { getProfilePath } from '../../lib/routes';
 
 type Item = {
   icon?: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; className?: string }>;

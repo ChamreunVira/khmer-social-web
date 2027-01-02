@@ -3,15 +3,15 @@ import { Check, Pencil, Send, Trash2, X } from 'lucide-react';
 import type { PostResponse } from '../types/post';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CommentRequest, CommentResponse } from '../types/comment';
-import { commentService } from '../service/commentService';
-import { getCachedComments, invalidateComments } from '../lib/postCache';
+import { commentService } from '../api/commentService';
+import { getCachedComments, invalidateComments } from '../utils/postCache';
 import PostMediaGallery from './PostMediaGallery';
 import { toast } from 'react-toastify';
-import { useAppContext } from '../context/appContext';
-import VerifiedBadge from './VerifiedBadge';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatPostTime, getDisplayName, getHandle } from '../lib/format';
-import Avatar from './Avatar';
+import { useAppContext } from '../../../app/appContext';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { formatPostTime, getDisplayName, getHandle } from '../../../lib/format';
+import Avatar from '../../../components/ui/Avatar';
 
 interface PopupPostProps {
   post: PostResponse;

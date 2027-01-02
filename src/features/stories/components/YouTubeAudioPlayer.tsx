@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { loadYouTubeIframeApi, type YouTubePlayer } from '../lib/youtubePlayer';
+import { loadYouTubeIframeApi, type YouTubePlayer } from '../utils/youtubePlayer';
 
 interface YouTubeAudioPlayerProps {
   videoId: string;

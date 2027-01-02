@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Phone, Search, Video, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAppContext } from '../context/appContext';
+import { useAppContext } from '../../../app/appContext';
 import { useCallContext } from '../context/callContext';
-import { friendService } from '../service/friendService';
-import type { FriendResponse } from '../types/friend';
+import { friendService } from '../../friends';
+import type { FriendResponse } from '../../friends';
 import type { CallMediaType } from '../types/call';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getDisplayName } from '../lib/format';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { getDisplayName } from '../../../lib/format';
 
 interface NewGroupCallModalProps {
   onClose: () => void;

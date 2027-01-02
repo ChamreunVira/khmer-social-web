@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { postService } from '../service/PostService';
-import { cachePosts } from '../lib/postCache';
-import { getApiErrorMessage, isRequestCanceled } from '../lib/apiError';
+import { postService } from '../api/PostService';
+import { cachePosts } from '../utils/postCache';
+import { getApiErrorMessage, isRequestCanceled } from '../../../lib/apiError';
 import type { PostResponse } from '../types/post';
 
 const DEFAULT_PAGE_SIZE = 10;

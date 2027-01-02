@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Phone, PhoneOff, Video } from 'lucide-react';
 import { useCallContext } from '../context/callContext';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { getDisplayName } from '../lib/format';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getDisplayName } from '../../../lib/format';
 
 const IncomingCallModal = () => {
   const { incomingCalls, acceptIncoming, rejectIncoming } = useCallContext();

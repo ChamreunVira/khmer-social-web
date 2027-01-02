@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Music2, Pause, Play, Trash2, Volume2, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import type { StoryGroup } from '../types/story';
-import VerifiedBadge from './VerifiedBadge';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
 import YouTubeAudioPlayer from './YouTubeAudioPlayer';
-import { getDisplayName } from '../lib/format';
+import { getDisplayName } from '../../../lib/format';
 
 interface StoryViewerModalProps {
   groups: StoryGroup[];

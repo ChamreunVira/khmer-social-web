@@ -1,8 +1,8 @@
 import React, { useContext } from 'react';
-import { AppContextProvider } from '../context/appContext';
+import { AppContextProvider } from '../../../app/appContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { getProfilePath } from '../lib/routes';
+import { getProfilePath } from '../../../lib/routes';
 
 interface ProfileProps {
   onOpenProfile?: (userId: number) => void;

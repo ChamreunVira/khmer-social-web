@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Search, UserPlus, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAppContext } from '../context/appContext';
-import { callService } from '../service/callService';
-import { friendService } from '../service/friendService';
-import type { FriendResponse } from '../types/friend';
+import { useAppContext } from '../../../app/appContext';
+import { callService } from '../api/callService';
+import { friendService } from '../../friends';
+import type { FriendResponse } from '../../friends';
 import type { CallResponse } from '../types/call';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getDisplayName } from '../lib/format';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { getDisplayName } from '../../../lib/format';
 
 interface InviteCallParticipantsModalProps {
   callId: number;

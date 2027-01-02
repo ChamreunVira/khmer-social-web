@@ -19,11 +19,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { JOB_TYPE_OPTIONS, type JobPostItem, type JobType } from '../types/job';
-import { jobService } from '../service/jobService';
-import { getApiErrorMessage } from '../lib/apiError';
-import { isEmailLike } from '../lib/format';
-import { getSafeHttpUrl, getSafePhoneNumber } from '../lib/url';
-import { ALLOWED_IMAGE_ACCEPT, validateImageFile } from '../lib/mediaOptimizer';
+import { jobService } from '../api/jobService';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { isEmailLike } from '../../../lib/format';
+import { getSafeHttpUrl, getSafePhoneNumber } from '../../../lib/url';
+import { ALLOWED_IMAGE_ACCEPT, validateImageFile } from '../../../lib/mediaOptimizer';
 
 interface JobFormModalProps {
   initialJob?: JobPostItem | null;

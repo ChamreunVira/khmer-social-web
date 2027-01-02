@@ -1,5 +1,5 @@
-import { apiGet, apiPost } from '../lib/axios';
-import type { ApiResponse } from '../types/api';
+import { apiGet, apiPost } from '../../../lib/axios';
+import type { ApiResponse } from '../../../types/api';
 import type {
   CallHistoryPage,
   CallIncoming,

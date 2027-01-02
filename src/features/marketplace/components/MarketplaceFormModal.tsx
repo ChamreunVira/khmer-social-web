@@ -9,9 +9,9 @@ import {
   type MarketplaceCategory,
   type MarketplaceListing,
 } from '../types/marketplace';
-import { marketplaceService } from '../service/marketplaceService';
-import { getApiErrorMessage } from '../lib/apiError';
-import { optimizeImage, validateImageFile, MAX_POST_IMAGE_SIZE_BYTES } from '../lib/mediaOptimizer';
+import { marketplaceService } from '../api/marketplaceService';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { optimizeImage, validateImageFile, MAX_POST_IMAGE_SIZE_BYTES } from '../../../lib/mediaOptimizer';
 
 const MAX_LISTING_IMAGES = 6;
 

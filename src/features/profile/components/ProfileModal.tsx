@@ -13,21 +13,21 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import type { UserResponse } from '../types/auth';
-import type { PostResponse } from '../types/post';
-import { authService } from '../service/authService';
-import { postService } from '../service/PostService';
-import { AppContextProvider } from '../context/appContext';
-import { friendService } from '../service/friendService';
-import { chatService } from '../service/chatService';
+import type { UserResponse } from '../../auth';
+import type { PostResponse } from '../../posts';
+import { authService } from '../../auth';
+import { postService } from '../../posts';
+import { AppContextProvider } from '../../../app/appContext';
+import { friendService } from '../../friends';
+import { chatService } from '../../chat';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
-import VerifiedBadge from './VerifiedBadge';
-import ConfirmDialog from './ConfirmDialog';
-import Avatar from './Avatar';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getProfilePath } from '../lib/routes';
-import { formatPostTime, getDisplayName, getHandle } from '../lib/format';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog';
+import Avatar from '../../../components/ui/Avatar';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { getProfilePath } from '../../../lib/routes';
+import { formatPostTime, getDisplayName, getHandle } from '../../../lib/format';
 
 interface UserProfileModalProps {
   userId: number;

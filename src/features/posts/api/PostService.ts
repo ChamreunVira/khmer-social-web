@@ -1,7 +1,7 @@
-import { apiGet, apiPost } from "../lib/axios";
-import type { ApiResponse, CursorPageResponse } from "../types/api";
+import { apiGet, apiPost } from "../../../lib/axios";
+import type { ApiResponse, CursorPageResponse } from "../../../types/api";
 import type { PostRequest, PostResponse, PostUpdate } from "../types/post";
-import { BaseService } from "./baseService";
+import { BaseService } from "../../../lib/baseService";
 
 export interface FeedParams {
     cursor?: number | null;

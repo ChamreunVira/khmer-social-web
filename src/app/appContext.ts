@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type React from "react";
-import type { UserResponse } from "../types/auth";
+import type { UserResponse } from '../features/auth';
 
 export type ThemeMode = "light" | "dark";
 

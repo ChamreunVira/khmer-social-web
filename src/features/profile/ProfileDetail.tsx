@@ -21,29 +21,29 @@ import {
     ZoomOut,
 } from "lucide-react";
 import { toast } from "react-toastify";
-import type { ProfileResponse } from "../types/auth";
-import type { PostResponse } from "../types/post";
-import { userService } from "../service/userService";
-import { postService } from "../service/PostService";
-import { friendService } from "../service/friendService";
-import { chatService } from "../service/chatService";
-import { AppContextProvider } from "../context/appContext";
-import { useCallContext } from "../context/callContext";
-import Navbar from "../components/Navbar";
-import PostCard from "../components/PostCard";
-import PostMediaGallery from "../components/PostMediaGallery";
-import VerifiedBadge from "../components/VerifiedBadge";
-import ConfirmDialog from "../components/ConfirmDialog";
-import { getDisplayName, getHandle } from "../lib/format";
-import { getApiErrorMessage } from "../lib/apiError";
-import { removeCachedPost } from "../lib/postCache";
+import type { ProfileResponse } from '../auth';
+import type { PostResponse } from '../posts';
+import { userService } from "./api/userService";
+import { postService } from '../posts';
+import { friendService } from '../friends';
+import { chatService } from '../chat';
+import { AppContextProvider } from "../../app/appContext";
+import { useCallContext } from '../calls';
+import Navbar from "../../app/layout/Navbar";
+import { PostCard } from '../posts';
+import { PostMediaGallery } from '../posts';
+import VerifiedBadge from "../../components/ui/VerifiedBadge";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import { getDisplayName, getHandle } from "../../lib/format";
+import { getApiErrorMessage } from "../../lib/apiError";
+import { removeCachedPost } from '../posts';
 import {
     absoluteUrl,
     DEFAULT_IMAGE_PATH,
     stripNicknameAt,
     truncateText,
     useSeo,
-} from "../lib/seo";
+} from "../../lib/seo";
 
 type ProfileTab = "posts" | "media";
 

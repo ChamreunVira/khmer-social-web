@@ -1,11 +1,11 @@
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Navbar from "../components/Navbar";
-import PostCard from "../components/PostCard";
-import { useAppContext } from "../context/appContext";
-import { getApiErrorMessage } from "../lib/apiError";
-import { getCachedPost, removeCachedPost } from "../lib/postCache";
+import Navbar from "../../app/layout/Navbar";
+import PostCard from "./components/PostCard";
+import { useAppContext } from "../../app/appContext";
+import { getApiErrorMessage } from "../../lib/apiError";
+import { getCachedPost, removeCachedPost } from "./utils/postCache";
 import {
     absoluteUrl,
     DEFAULT_DESCRIPTION,
@@ -13,8 +13,8 @@ import {
     stripNicknameAt,
     truncateText,
     useSeo,
-} from "../lib/seo";
-import type { PostResponse } from "../types/post";
+} from "../../lib/seo";
+import type { PostResponse } from "./types/post";
 
 const PostDetail = () => {
     const { id } = useParams();

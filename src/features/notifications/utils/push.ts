@@ -1,5 +1,5 @@
 import { deleteToken, getToken } from 'firebase/messaging';
-import { notificationService } from '../service/notificationService';
+import { notificationService } from '../api/notificationService';
 import type { PushPublicKeyInfo } from '../types/notification';
 import {
   FIREBASE_VAPID_KEY,

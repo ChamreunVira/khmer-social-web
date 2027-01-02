@@ -1,12 +1,12 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Music2, PlusCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { AppContextProvider } from '../context/appContext';
-import { storyService } from '../service/storyService';
+import { AppContextProvider } from '../../../app/appContext';
+import { storyService } from '../api/storyService';
 import type { StoryGroup, StoryItem, StoryResponse } from '../types/story';
 import StoryCreatorModal from './StoryCreatorModal';
 import StoryViewerModal from './StoryViewerModal';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getApiErrorMessage } from '../../../lib/apiError';
 
 const StoriesBar: React.FC = () => {
   const context = useContext(AppContextProvider);

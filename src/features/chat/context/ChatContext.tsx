@@ -1,8 +1,8 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
-import { AppContextProvider } from './appContext';
+import { AppContextProvider } from '../../../app/appContext';
 import { ChatContext, type ChatContextValue } from './chatContext';
-import { chatService } from '../service/chatService';
+import { chatService } from '../api/chatService';
 import type {
   ChatConversation,
   ChatConversationMuteEvent,
@@ -13,9 +13,9 @@ import type {
   ChatRealtimeEvent,
   ChatUnreadSyncEvent,
 } from '../types/chat';
-import { getToken } from '../utils/tokenManager';
-import { getWebSocketUrl } from '../lib/wsUrl';
-import { playChatMessageSound, unlockAudio } from '../lib/sound';
+import { getToken } from '../../../lib/tokenManager';
+import { getWebSocketUrl } from '../../../lib/wsUrl';
+import { playChatMessageSound, unlockAudio } from '../../../lib/sound';
 
 const PAGE_SIZE = 30;
 

@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost } from "../lib/axios";
+import { apiDelete, apiGet, apiPost } from "../../../lib/axios";
 import type { FriendResponse, FriendSenderResponse } from "../types/friend";
 
 export const friendService = {

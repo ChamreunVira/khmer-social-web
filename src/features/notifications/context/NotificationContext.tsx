@@ -2,24 +2,24 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { Client } from '@stomp/stompjs';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { AppContextProvider } from './appContext';
-import { ChatContext } from './chatContext';
+import { AppContextProvider } from '../../../app/appContext';
+import { ChatContext } from '../../chat';
 import { NotificationContext, type NotificationContextValue } from './notificationContext';
-import { notificationService } from '../service/notificationService';
-import { friendService } from '../service/friendService';
+import { notificationService } from '../api/notificationService';
+import { friendService } from '../../friends';
 import type { NotificationItem, NotificationSyncEvent } from '../types/notification';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getDisplayName } from '../lib/format';
-import { getNotificationMessage, getNotificationTarget, getNotificationText } from '../lib/notificationUtils';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { getDisplayName } from '../../../lib/format';
+import { getNotificationMessage, getNotificationTarget, getNotificationText } from '../utils/notificationUtils';
 import NotificationToast from '../components/NotificationToast';
 import {
   createCrossTabChannel,
   type CrossTabChannel,
   type CrossTabNotificationMessage,
-} from '../lib/crossTabChannel';
-import { getToken } from '../utils/tokenManager';
-import { getWebSocketUrl } from '../lib/wsUrl';
-import { playNotificationSound } from '../lib/sound';
+} from '../utils/crossTabChannel';
+import { getToken } from '../../../lib/tokenManager';
+import { getWebSocketUrl } from '../../../lib/wsUrl';
+import { playNotificationSound } from '../../../lib/sound';
 
 const PAGE_SIZE = 20;
 const TOAST_CLAIMS_KEY = 'khsocial_notification_toast_claims';

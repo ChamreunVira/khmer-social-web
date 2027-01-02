@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from "axios";
-import { apiGet, apiPost } from "../lib/axios";
-import type { ApiResponse } from "../types/api";
+import { apiGet, apiPost } from "../../../lib/axios";
+import type { ApiResponse } from "../../../types/api";
 import type { AuthRequest, UserRequest, UserResponse } from "../types/auth";
 
 class AuthService {

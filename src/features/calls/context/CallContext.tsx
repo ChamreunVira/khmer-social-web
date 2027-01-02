@@ -2,20 +2,20 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } 
 import { Client } from '@stomp/stompjs';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { AppContextProvider } from './appContext';
+import { AppContextProvider } from '../../../app/appContext';
 import { CallContext, type CallContextValue } from './callContext';
 import IncomingCallModal from '../components/IncomingCallModal';
-import { callService } from '../service/callService';
+import { callService } from '../api/callService';
 import type {
   CallIncoming,
   CallMediaType,
   CallRealtimeEvent,
   CreateGroupCallPayload,
 } from '../types/call';
-import { getToken } from '../utils/tokenManager';
-import { getWebSocketUrl } from '../lib/wsUrl';
-import { playNotificationSound } from '../lib/sound';
-import { getApiErrorMessage } from '../lib/apiError';
+import { getToken } from '../../../lib/tokenManager';
+import { getWebSocketUrl } from '../../../lib/wsUrl';
+import { playNotificationSound } from '../../../lib/sound';
+import { getApiErrorMessage } from '../../../lib/apiError';
 
 export const CallProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const appContext = useContext(AppContextProvider);

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, MessageCircle, Search, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { useAppContext } from '../context/appContext';
-import { friendService } from '../service/friendService';
-import { chatService } from '../service/chatService';
-import type { FriendResponse } from '../types/friend';
+import { useAppContext } from '../../../app/appContext';
+import { friendService } from '../../friends';
+import { chatService } from '../api/chatService';
+import type { FriendResponse } from '../../friends';
 import type { ChatConversation } from '../types/chat';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getDisplayName, getHandle } from '../lib/format';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { getApiErrorMessage } from '../../../lib/apiError';
+import { getDisplayName, getHandle } from '../../../lib/format';
 
 interface NewChatModalProps {
   onClose: () => void;

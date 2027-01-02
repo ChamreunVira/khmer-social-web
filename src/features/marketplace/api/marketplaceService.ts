@@ -1,5 +1,5 @@
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../lib/axios';
-import type { ApiResponse } from '../types/api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../../lib/axios';
+import type { ApiResponse } from '../../../types/api';
 import type {
   ListingCondition,
   ListingStatus,

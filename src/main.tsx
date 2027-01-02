@@ -1,9 +1,9 @@
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import './styles/index.css'
+import App from './app/App.tsx'
 import { BrowserRouter } from 'react-router-dom'
-import AppContext from './context/AppContext.tsx'
-import { registerServiceWorker } from './lib/push.ts'
+import AppContext from './app/AppContext.tsx'
+import { registerServiceWorker } from './features/notifications';
 
 void registerServiceWorker()
 

@@ -16,14 +16,14 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { AppContextProvider } from '../context/appContext';
-import { useClickOutside } from '../hooks/useClickOutside';
+import { AppContextProvider } from '../../../app/appContext';
+import { useClickOutside } from '../../../hooks/useClickOutside';
 import { useNotificationsContext } from '../context/notificationContext';
 import type { NotificationItem } from '../types/notification';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { formatPostTime, getDisplayName } from '../lib/format';
-import { getNotificationTarget, getNotificationText } from '../lib/notificationUtils';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import { formatPostTime, getDisplayName } from '../../../lib/format';
+import { getNotificationTarget, getNotificationText } from '../utils/notificationUtils';
 
 interface NotificationBellProps {
   variant?: 'sidebar' | 'header';

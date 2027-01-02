@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, MessageCircle, Users } from 'lucide-react';
-import BrandLogo, { BrandMark } from './BrandLogo';
-import authIllustration from '../assets/auth-illustration.jpg';
+import BrandLogo, { BrandMark } from '../../../components/ui/BrandLogo';
+import authIllustration from '../../../assets/auth-illustration.jpg';
 
 interface AuthLayoutProps {
   children: React.ReactNode;

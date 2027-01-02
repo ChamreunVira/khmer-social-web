@@ -1,13 +1,13 @@
 import type React from "react";
 import { useContext, useState } from "react";
-import type { AuthRequest } from "../../types/auth";
-import { authService } from "../../service/authService";
+import type { AuthRequest } from "./types/auth";
+import { authService } from "./api/authService";
 import { toast } from "react-toastify";
 import { Link, useNavigate } from "react-router-dom";
-import { AppContextProvider } from "../../context/appContext";
+import { AppContextProvider } from "../../app/appContext";
 import { Mail, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
-import { removeToken, setToken } from "../../utils/tokenManager";
-import AuthLayout from "../../components/AuthLayout";
+import { removeToken, setToken } from "../../lib/tokenManager";
+import AuthLayout from "./components/AuthLayout";
 import { useSeo } from "../../lib/seo";
 import { getApiErrorMessage } from "../../lib/apiError";
 

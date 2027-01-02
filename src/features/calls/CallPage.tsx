@@ -17,22 +17,22 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
-import Avatar from '../components/Avatar';
-import VerifiedBadge from '../components/VerifiedBadge';
-import InviteCallParticipantsModal from '../components/InviteCallParticipantsModal';
-import { useAppContext } from '../context/appContext';
-import { useCallContext } from '../context/callContext';
-import { callService } from '../service/callService';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import InviteCallParticipantsModal from './components/InviteCallParticipantsModal';
+import { useAppContext } from '../../app/appContext';
+import { useCallContext } from './context/callContext';
+import { callService } from './api/callService';
 import type {
   CallParticipant,
   CallParticipantRole,
   CallResponse,
   CallTokenResponse,
-} from '../types/call';
-import { getApiErrorMessage } from '../lib/apiError';
-import { getDisplayName } from '../lib/format';
-import { useSeo } from '../lib/seo';
-import { getToken } from '../utils/tokenManager';
+} from './types/call';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { getDisplayName } from '../../lib/format';
+import { useSeo } from '../../lib/seo';
+import { getToken } from '../../lib/tokenManager';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://khmer-social-api.onrender.com/api/v1';
 

@@ -3,10 +3,10 @@ import type { ClipboardEvent as ReactClipboardEvent, DragEvent as ReactDragEvent
 import { AlertCircle, Globe, ImagePlus, Loader2, Lock, Play, TriangleAlert, UploadCloud, Users, X } from 'lucide-react';
 import { toast } from 'react-toastify';
 import type { PostRequest } from '../types/post';
-import { useAppContext } from '../context/appContext';
-import { postService } from '../service/PostService';
-import { buildUploadConfig } from '../lib/axios';
-import { getApiErrorMessage } from '../lib/apiError';
+import { useAppContext } from '../../../app/appContext';
+import { postService } from '../api/PostService';
+import { buildUploadConfig } from '../../../lib/axios';
+import { getApiErrorMessage } from '../../../lib/apiError';
 import {
   LARGE_VIDEO_WARNING_BYTES,
   MAX_POST_IMAGE_SIZE_BYTES,
@@ -14,9 +14,9 @@ import {
   optimizePostImage,
   validateImageFile,
   validateVideoFile,
-} from '../lib/mediaOptimizer';
-import { getDisplayName } from '../lib/format';
-import Avatar from './Avatar';
+} from '../../../lib/mediaOptimizer';
+import { getDisplayName } from '../../../lib/format';
+import Avatar from '../../../components/ui/Avatar';
 
 interface CreatePostModalProps {
   onPostCreated?: () => void;

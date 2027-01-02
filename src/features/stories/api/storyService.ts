@@ -1,6 +1,6 @@
 import type { AxiosRequestConfig } from "axios";
-import { apiDelete, apiGet, apiPost } from "../lib/axios";
-import type { ApiResponse } from "../types/api";
+import { apiDelete, apiGet, apiPost } from "../../../lib/axios";
+import type { ApiResponse } from "../../../types/api";
 import type { StoryResponse } from "../types/story";
 
 class StoryService {

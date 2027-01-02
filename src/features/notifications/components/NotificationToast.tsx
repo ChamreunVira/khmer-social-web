@@ -1,5 +1,5 @@
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
+import Avatar from '../../../components/ui/Avatar';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
 
 interface NotificationToastProps {
   actorName: string;

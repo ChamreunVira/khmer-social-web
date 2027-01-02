@@ -1,5 +1,5 @@
 import type { AxiosRequestConfig } from "axios";
-import { apiDelete, apiGet, apiPost, apiPut } from "../lib/axios";
+import { apiDelete, apiGet, apiPost, apiPut } from "./axios";
 import type { ApiResponse } from "../types/api";
 
 export abstract class BaseService<T, C, U> {

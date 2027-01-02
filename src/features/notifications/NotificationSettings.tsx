@@ -12,14 +12,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import { notificationService } from '../service/notificationService';
+import Navbar from '../../app/layout/Navbar';
+import { notificationService } from './api/notificationService';
 import type {
   NotificationPreference,
   NotificationType,
   PushPublicKeyInfo,
-} from '../types/notification';
-import { getApiErrorMessage } from '../lib/apiError';
+} from './types/notification';
+import { getApiErrorMessage } from '../../lib/apiError';
 import {
   disablePushNotifications,
   enablePushNotifications,
@@ -30,8 +30,8 @@ import {
   isPushSupported,
   isStandaloneMode,
   type PushPermissionState,
-} from '../lib/push';
-import { isFirebaseConfigured } from '../lib/firebase';
+} from './utils/push';
+import { isFirebaseConfigured } from './utils/firebase';
 
 const PREFERENCE_ROWS: Array<{
   type: NotificationType;

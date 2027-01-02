@@ -1,16 +1,16 @@
 import { useContext, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, ChevronDown, LogOut, Moon, Pencil, Sun, User } from 'lucide-react';
-import { AppContextProvider } from '../context/appContext';
-import { authService } from '../service/authService';
-import { removeToken } from '../utils/tokenManager';
-import { useClickOutside } from '../hooks/useClickOutside';
-import Avatar from './Avatar';
-import VerifiedBadge from './VerifiedBadge';
-import { getDisplayName, getHandle } from '../lib/format';
-import { clearPostCache } from '../lib/postCache';
-import { getProfilePath } from '../lib/routes';
-import { cleanupPushOnLogout } from '../lib/push';
+import { AppContextProvider } from '../appContext';
+import { authService } from '../../features/auth';
+import { removeToken } from '../../lib/tokenManager';
+import { useClickOutside } from '../../hooks/useClickOutside';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import { getDisplayName, getHandle } from '../../lib/format';
+import { clearPostCache } from '../../features/posts';
+import { getProfilePath } from '../../lib/routes';
+import { cleanupPushOnLogout } from '../../features/notifications';
 
 interface AccountMenuProps {
   variant?: 'sidebar' | 'header' | 'bottom';

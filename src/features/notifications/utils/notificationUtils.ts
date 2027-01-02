@@ -1,5 +1,5 @@
 import type { NotificationItem } from '../types/notification';
-import { getPostPath, getProfilePath } from './routes';
+import { getPostPath, getProfilePath } from '../../../lib/routes';
 
 export const getNotificationText = (item: NotificationItem): string => {
   switch (item.type) {

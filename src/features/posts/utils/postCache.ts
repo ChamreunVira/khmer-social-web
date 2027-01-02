@@ -1,7 +1,7 @@
 import type { CommentResponse } from "../types/comment";
 import type { PostResponse } from "../types/post";
-import { commentService } from "../service/commentService";
-import { postService } from "../service/PostService";
+import { commentService } from "../api/commentService";
+import { postService } from "../api/PostService";
 
 const FEED_STALE_TIME = 2 * 60 * 1000;
 

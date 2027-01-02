@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { UserResponse } from '../types/auth';
-import { authService } from '../service/authService';
+import type { UserResponse } from '../features/auth';
+import { authService } from '../features/auth';
 import { AppContextProvider, type AppContextValue, type ThemeMode } from './appContext';
 import { AUTH_UNAUTHORIZED_EVENT } from '../lib/authEvents';
-import { clearPostCache } from '../lib/postCache';
+import { clearPostCache } from '../features/posts';
 
 const BOOKMARKS_KEY_PREFIX = "kh_social_saved_posts";
 const LEGACY_BOOKMARKS_KEY = "kh_social_saved_posts";

@@ -21,20 +21,20 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
-import BottomNav from '../components/BottomNav';
-import Avatar from '../components/Avatar';
-import VerifiedBadge from '../components/VerifiedBadge';
-import JobFormModal from '../components/JobFormModal';
-import ConfirmDialog from '../components/ConfirmDialog';
-import { jobService } from '../service/jobService';
-import { getJobTypeLabel, type JobPostItem } from '../types/job';
-import { useAppContext } from '../context/appContext';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatDate, formatPostTime, getDisplayName, isEmailLike } from '../lib/format';
-import { getSafeHttpUrl, getSafePhoneNumber } from '../lib/url';
-import { getProfilePath } from '../lib/routes';
+import Navbar from '../../app/layout/Navbar';
+import Sidebar from '../../app/layout/Sidebar';
+import BottomNav from '../../app/layout/BottomNav';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import JobFormModal from './components/JobFormModal';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import { jobService } from './api/jobService';
+import { getJobTypeLabel, type JobPostItem } from './types/job';
+import { useAppContext } from '../../app/appContext';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatDate, formatPostTime, getDisplayName, isEmailLike } from '../../lib/format';
+import { getSafeHttpUrl, getSafePhoneNumber } from '../../lib/url';
+import { getProfilePath } from '../../lib/routes';
 
 const parseRequirementLines = (raw?: string | null): string[] => {
   if (!raw) return [];

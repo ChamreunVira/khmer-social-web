@@ -19,15 +19,15 @@ import {
   Trash2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
-import BottomNav from '../components/BottomNav';
-import Avatar from '../components/Avatar';
-import VerifiedBadge from '../components/VerifiedBadge';
-import ConfirmDialog from '../components/ConfirmDialog';
-import MarketplaceFormModal from '../components/MarketplaceFormModal';
-import { marketplaceService } from '../service/marketplaceService';
-import { chatService } from '../service/chatService';
+import Navbar from '../../app/layout/Navbar';
+import Sidebar from '../../app/layout/Sidebar';
+import BottomNav from '../../app/layout/BottomNav';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import MarketplaceFormModal from './components/MarketplaceFormModal';
+import { marketplaceService } from './api/marketplaceService';
+import { chatService } from '../chat';
 import {
   formatListingAge,
   formatPrice,
@@ -35,12 +35,12 @@ import {
   getConditionLabel,
   type ListingStatus,
   type MarketplaceListing,
-} from '../types/marketplace';
-import { useAppContext } from '../context/appContext';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatPostTime, getDisplayName } from '../lib/format';
-import { getProfilePath } from '../lib/routes';
-import { useSeo } from '../lib/seo';
+} from './types/marketplace';
+import { useAppContext } from '../../app/appContext';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatPostTime, getDisplayName } from '../../lib/format';
+import { getProfilePath } from '../../lib/routes';
+import { useSeo } from '../../lib/seo';
 
 const MarketplaceDetail = () => {
   const { id } = useParams<{ id: string }>();

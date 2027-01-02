@@ -17,18 +17,18 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
-import BottomNav from '../components/BottomNav';
-import JobFormModal from '../components/JobFormModal';
-import VerifiedBadge from '../components/VerifiedBadge';
-import { jobService } from '../service/jobService';
-import { JOB_TYPE_OPTIONS, getJobTypeLabel, type JobPostItem, type JobType } from '../types/job';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatDate, formatPostTime } from '../lib/format';
-import { useAppContext } from '../context/appContext';
-import CreatePostModal from '../components/CreatePostModal';
+import Navbar from '../../app/layout/Navbar';
+import Sidebar from '../../app/layout/Sidebar';
+import BottomNav from '../../app/layout/BottomNav';
+import JobFormModal from './components/JobFormModal';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import { jobService } from './api/jobService';
+import { JOB_TYPE_OPTIONS, getJobTypeLabel, type JobPostItem, type JobType } from './types/job';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatDate, formatPostTime } from '../../lib/format';
+import { useAppContext } from '../../app/appContext';
+import { CreatePostModal } from '../posts';
 
 const PAGE_SIZE = 12;
 

@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type AxiosInstance, type AxiosProgressEvent, type AxiosRequestConfig } from 'axios';
-import { getToken, removeToken } from '../utils/tokenManager';
+import { getToken, removeToken } from './tokenManager';
 import { notifyUnauthorized } from './authEvents';
 
 const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';

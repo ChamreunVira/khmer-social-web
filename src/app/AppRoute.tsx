@@ -1,24 +1,24 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
-import Home from "../pages/Home";
-import Login from "../pages/auth/Login";
-import Register from "../pages/auth/Register";
-import ProfileDetail from "../pages/ProfileDetail";
-import ProfileForm from "../pages/ProfileForm";
-import PostDetail from "../pages/PostDetail";
-import SavedPosts from "../pages/SavedPosts";
-import NotificationSettings from "../pages/NotificationSettings";
-import Jobs from "../pages/Jobs";
-import JobDetail from "../pages/JobDetail";
-import Marketplace from "../pages/Marketplace";
-import MarketplaceDetail from "../pages/MarketplaceDetail";
-import Chat from "../pages/Chat";
-import CallsPage from "../pages/CallsPage";
-import CallPage from "../pages/CallPage";
-import { NotificationProvider } from "../context/NotificationContext";
-import { ChatProvider } from "../context/ChatContext";
-import { CallProvider } from "../context/CallContext";
-import { useAppContext } from "../context/appContext";
+import { Home } from '../features/posts';
+import { Login } from '../features/auth';
+import { Register } from '../features/auth';
+import { ProfileDetail } from '../features/profile';
+import { ProfileForm } from '../features/profile';
+import { PostDetail } from '../features/posts';
+import { SavedPosts } from '../features/posts';
+import { NotificationSettings } from '../features/notifications';
+import { Jobs } from '../features/jobs';
+import { JobDetail } from '../features/jobs';
+import { Marketplace } from '../features/marketplace';
+import { MarketplaceDetail } from '../features/marketplace';
+import { Chat } from '../features/chat';
+import { CallsPage } from '../features/calls';
+import { CallPage } from '../features/calls';
+import { NotificationProvider } from '../features/notifications';
+import { ChatProvider } from '../features/chat';
+import { CallProvider } from '../features/calls';
+import { useAppContext } from "./appContext";
 
 const AuthLoadingScreen = () => (
     <div className="flex min-h-screen items-center justify-center bg-page text-sm text-muted" role="status">

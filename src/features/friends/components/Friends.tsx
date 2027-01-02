@@ -1,14 +1,14 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { friendService } from '../service/friendService';
+import { friendService } from '../api/friendService';
 import type { FriendResponse, FriendSenderResponse } from '../types/friend';
-import { AppContextProvider } from '../context/appContext';
+import { AppContextProvider } from '../../../app/appContext';
 import { UserPlus, Trash2, Users, Check } from 'lucide-react';
-import VerifiedBadge from './VerifiedBadge';
-import ConfirmDialog from './ConfirmDialog';
-import Avatar from './Avatar';
-import { getDisplayName } from '../lib/format';
-import { getApiErrorMessage } from '../lib/apiError';
+import VerifiedBadge from '../../../components/ui/VerifiedBadge';
+import ConfirmDialog from '../../../components/ui/ConfirmDialog';
+import Avatar from '../../../components/ui/Avatar';
+import { getDisplayName } from '../../../lib/format';
+import { getApiErrorMessage } from '../../../lib/apiError';
 
 interface FriendsProps {
   onSelectUser?: (userId: number) => void;

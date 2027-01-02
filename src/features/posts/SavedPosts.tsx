@@ -1,12 +1,12 @@
 import { useContext, useEffect, useState } from "react";
 import { Bookmark, ArrowLeft, LoaderCircle } from "lucide-react";
 import { Link } from "react-router-dom";
-import Navbar from "../components/Navbar";
-import PostCard from "../components/PostCard";
-import { AppContextProvider } from "../context/appContext";
-import { getCachedFeed, removeCachedPost } from "../lib/postCache";
-import { useSeo } from "../lib/seo";
-import type { PostResponse } from "../types/post";
+import Navbar from "../../app/layout/Navbar";
+import PostCard from "./components/PostCard";
+import { AppContextProvider } from "../../app/appContext";
+import { getCachedFeed, removeCachedPost } from "./utils/postCache";
+import { useSeo } from "../../lib/seo";
+import type { PostResponse } from "./types/post";
 
 const SavedPosts = () => {
     const context = useContext(AppContextProvider);

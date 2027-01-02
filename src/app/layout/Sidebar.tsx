@@ -2,12 +2,12 @@ import { Bookmark, Briefcase, Feather, Home, MessageCircle, Settings, Store, Use
 import type { ComponentType } from 'react';
 import { useContext } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { AppContextProvider } from '../context/appContext';
-import { useChatContext } from '../context/chatContext';
-import BrandLogo from './BrandLogo';
+import { AppContextProvider } from '../appContext';
+import { useChatContext } from '../../features/chat';
+import BrandLogo from '../../components/ui/BrandLogo';
 import AccountMenu from './AccountMenu';
-import NotificationBell from './NotificationBell';
-import { getProfilePath } from '../lib/routes';
+import { NotificationBell } from '../../features/notifications';
+import { getProfilePath } from '../../lib/routes';
 
 type NavItem = {
   icon: ComponentType<{ size?: number; strokeWidth?: number; fill?: string; stroke?: string; className?: string }>;

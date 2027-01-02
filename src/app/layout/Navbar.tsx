@@ -1,14 +1,14 @@
 import type React from 'react';
 import { useContext, useRef } from 'react';
-import { AppContextProvider } from '../context/appContext';
-import { useChatContext } from '../context/chatContext';
+import { AppContextProvider } from '../appContext';
+import { useChatContext } from '../../features/chat';
 import { Link } from 'react-router-dom';
 import { MessageCircle, Search, Users, X } from 'lucide-react';
-import BrandLogo from './BrandLogo';
+import BrandLogo from '../../components/ui/BrandLogo';
 import AccountMenu from './AccountMenu';
-import NotificationBell from './NotificationBell';
-import { SEARCH_SHORTCUT_LABEL } from '../lib/platform';
-import { useSearchShortcut } from '../hooks/useSearchShortcut';
+import { NotificationBell } from '../../features/notifications';
+import { SEARCH_SHORTCUT_LABEL } from '../../lib/platform';
+import { useSearchShortcut } from '../../hooks/useSearchShortcut';
 
 interface NavbarProps {
   onOpenFriends?: () => void;

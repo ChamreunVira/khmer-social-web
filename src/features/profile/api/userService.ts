@@ -1,6 +1,6 @@
-import { apiGet, apiPut } from "../lib/axios";
-import type { ApiResponse } from "../types/api";
-import type { ProfileResponse, UpdateProfileRequest } from "../types/auth";
+import { apiGet, apiPut } from "../../../lib/axios";
+import type { ApiResponse } from "../../../types/api";
+import type { ProfileResponse, UpdateProfileRequest } from '../../auth';
 
 class UserService {
   private endpoint = "/users";

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Eye, ImageOff, Loader2, MapPin, Package, Plus, Search, Store, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
-import BottomNav from '../components/BottomNav';
-import Avatar from '../components/Avatar';
-import VerifiedBadge from '../components/VerifiedBadge';
-import MarketplaceFormModal from '../components/MarketplaceFormModal';
-import CreatePostModal from '../components/CreatePostModal';
-import { marketplaceService } from '../service/marketplaceService';
+import Navbar from '../../app/layout/Navbar';
+import Sidebar from '../../app/layout/Sidebar';
+import BottomNav from '../../app/layout/BottomNav';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import MarketplaceFormModal from './components/MarketplaceFormModal';
+import { CreatePostModal } from '../posts';
+import { marketplaceService } from './api/marketplaceService';
 import {
   LISTING_CONDITION_OPTIONS,
   MARKETPLACE_CATEGORY_OPTIONS,
@@ -24,12 +24,12 @@ import {
   type MarketplaceCategory,
   type MarketplaceListing,
   type MarketplaceSort,
-} from '../types/marketplace';
-import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatPostTime, getDisplayName } from '../lib/format';
-import { useAppContext } from '../context/appContext';
-import { useSeo } from '../lib/seo';
+} from './types/marketplace';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatPostTime, getDisplayName } from '../../lib/format';
+import { useAppContext } from '../../app/appContext';
+import { useSeo } from '../../lib/seo';
 
 const PAGE_SIZE = 12;
 

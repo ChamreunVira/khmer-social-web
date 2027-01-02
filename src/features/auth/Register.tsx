@@ -1,10 +1,10 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { UserRequest } from '../../types/auth';
-import { authService } from '../../service/authService';
+import type { UserRequest } from './types/auth';
+import { authService } from './api/authService';
 import { toast } from 'react-toastify';
 import { Link, useNavigate } from 'react-router-dom';
-import defaultProfile from '../../../src/assets/default-profile.jpg';
+import defaultProfile from '../../assets/default-profile.jpg';
 import {
   AlertCircle,
   Camera,
@@ -18,7 +18,7 @@ import {
   User,
   UserPlus,
 } from 'lucide-react';
-import AuthLayout from '../../components/AuthLayout';
+import AuthLayout from './components/AuthLayout';
 import { useSeo } from '../../lib/seo';
 import { getApiErrorMessage } from '../../lib/apiError';
 import {

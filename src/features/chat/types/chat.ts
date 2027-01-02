@@ -1,4 +1,4 @@
-import type { ListingStatus } from './marketplace';
+import type { ListingStatus } from '../../marketplace';
 
 export type ChatConversationType = 'DIRECT' | 'MARKETPLACE' | 'GROUP';
 

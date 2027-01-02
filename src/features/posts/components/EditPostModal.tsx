@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Loader2, Save, X } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { postService } from '../service/PostService';
-import { useClickOutside } from '../hooks/useClickOutside';
-import { getApiErrorMessage } from '../lib/apiError';
+import { postService } from '../api/PostService';
+import { useClickOutside } from '../../../hooks/useClickOutside';
+import { getApiErrorMessage } from '../../../lib/apiError';
 
 interface EditPostModalProps {
   postId: number;

@@ -1,31 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { friendService } from "../service/friendService";
-import { postService } from "../service/PostService";
-import type { PostResponse } from "../types/post";
-import type { FriendResponse, FriendSenderResponse } from "../types/friend";
-import Navbar from "../components/Navbar";
-import Sidebar from "../components/Sidebar";
-import BottomNav from "../components/BottomNav";
-import PostCard from "../components/PostCard";
-import Avatar from "../components/Avatar";
-import { useAppContext } from "../context/appContext";
-import CreatePostModal from "../components/CreatePostModal";
-import Friends from "../components/Friends";
-import UserProfileModal from "../components/ProfileModal";
-import StoriesBar from "../components/StoriesBar";
+import { friendService } from '../friends';
+import { postService } from "./api/PostService";
+import type { PostResponse } from "./types/post";
+import type { FriendResponse, FriendSenderResponse } from '../friends';
+import Navbar from "../../app/layout/Navbar";
+import Sidebar from "../../app/layout/Sidebar";
+import BottomNav from "../../app/layout/BottomNav";
+import PostCard from "./components/PostCard";
+import Avatar from "../../components/ui/Avatar";
+import { useAppContext } from "../../app/appContext";
+import CreatePostModal from "./components/CreatePostModal";
+import { Friends } from '../friends';
+import { UserProfileModal } from '../profile';
+import { StoriesBar } from '../stories';
 import { useNavigate } from "react-router-dom";
 import { ImagePlus, Inbox, Search, Users, X } from "lucide-react";
 import { toast } from "react-toastify";
-import { invalidateFeed, removeCachedPost } from "../lib/postCache";
-import PostSkeleton from "../components/PostSkeleton";
-import { useDebouncedValue } from "../hooks/useDebouncedValue";
-import { useInfinitePosts } from "../hooks/useInfinitePosts";
-import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
-import { useSearchShortcut } from "../hooks/useSearchShortcut";
-import { SEARCH_SHORTCUT_LABEL } from "../lib/platform";
-import { getProfilePath } from "../lib/routes";
-import { getApiErrorMessage } from "../lib/apiError";
-import { getDisplayName } from "../lib/format";
+import { invalidateFeed, removeCachedPost } from "./utils/postCache";
+import PostSkeleton from "./components/PostSkeleton";
+import { useDebouncedValue } from "../../hooks/useDebouncedValue";
+import { useInfinitePosts } from "./hooks/useInfinitePosts";
+import { useIntersectionObserver } from "../../hooks/useIntersectionObserver";
+import { useSearchShortcut } from "../../hooks/useSearchShortcut";
+import { SEARCH_SHORTCUT_LABEL } from "../../lib/platform";
+import { getProfilePath } from "../../lib/routes";
+import { getApiErrorMessage } from "../../lib/apiError";
+import { getDisplayName } from "../../lib/format";
 import {
     DEFAULT_DESCRIPTION,
     DEFAULT_IMAGE_ALT,
@@ -33,7 +33,7 @@ import {
     DEFAULT_TITLE,
     defaultWebsiteJsonLd,
     useSeo,
-} from "../lib/seo";
+} from "../../lib/seo";
 
 type FeedTab = "all" | "friends" | "popular" | "media";
 

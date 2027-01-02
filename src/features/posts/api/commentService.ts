@@ -1,7 +1,7 @@
-import { apiDelete, apiGet, apiPost, apiPut } from "../lib/axios";
-import type { ApiResponse } from "../types/api";
+import { apiDelete, apiGet, apiPost, apiPut } from "../../../lib/axios";
+import type { ApiResponse } from "../../../types/api";
 import type { CommentRequest, CommentResponse } from "../types/comment";
-import { BaseService } from "./baseService";
+import { BaseService } from "../../../lib/baseService";
 
 class CommentService extends BaseService<CommentResponse, CommentRequest, CommentRequest> {
     public constructor(endpoint: string) {

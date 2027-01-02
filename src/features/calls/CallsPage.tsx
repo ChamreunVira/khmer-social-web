@@ -12,18 +12,18 @@ import {
   Video,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
-import Navbar from '../components/Navbar';
-import BottomNav from '../components/BottomNav';
-import Avatar from '../components/Avatar';
-import VerifiedBadge from '../components/VerifiedBadge';
-import NewGroupCallModal from '../components/NewGroupCallModal';
-import { useAppContext } from '../context/appContext';
-import { useCallContext } from '../context/callContext';
-import { callService } from '../service/callService';
-import type { CallHistoryItem, CallHistoryPage } from '../types/call';
-import { getApiErrorMessage } from '../lib/apiError';
-import { formatPostTime, getDisplayName } from '../lib/format';
-import { useSeo } from '../lib/seo';
+import Navbar from '../../app/layout/Navbar';
+import BottomNav from '../../app/layout/BottomNav';
+import Avatar from '../../components/ui/Avatar';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
+import NewGroupCallModal from './components/NewGroupCallModal';
+import { useAppContext } from '../../app/appContext';
+import { useCallContext } from './context/callContext';
+import { callService } from './api/callService';
+import type { CallHistoryItem, CallHistoryPage } from './types/call';
+import { getApiErrorMessage } from '../../lib/apiError';
+import { formatPostTime, getDisplayName } from '../../lib/format';
+import { useSeo } from '../../lib/seo';
 
 const PAGE_SIZE = 20;
 

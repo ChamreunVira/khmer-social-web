@@ -2,19 +2,19 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Calendar, Camera, Loader2, MapPin, Phone, Save, User } from "lucide-react";
 import { toast } from "react-toastify";
-import { userService } from "../service/userService";
-import { AppContextProvider } from "../context/appContext";
-import Navbar from "../components/Navbar";
-import { useSeo } from "../lib/seo";
-import { getApiErrorMessage } from "../lib/apiError";
-import { getProfilePath } from "../lib/routes";
+import { userService } from "./api/userService";
+import { AppContextProvider } from "../../app/appContext";
+import Navbar from "../../app/layout/Navbar";
+import { useSeo } from "../../lib/seo";
+import { getApiErrorMessage } from "../../lib/apiError";
+import { getProfilePath } from "../../lib/routes";
 import {
     ALLOWED_IMAGE_ACCEPT,
     MAX_IMAGE_SOURCE_SIZE_BYTES,
     MAX_PROFILE_IMAGE_SIZE_BYTES,
     optimizeProfileImage,
     validateImageFile,
-} from "../lib/mediaOptimizer";
+} from "../../lib/mediaOptimizer";
 
 interface ProfileFormState {
     username: string;
