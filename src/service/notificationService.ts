@@ -1,6 +1,7 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../lib/axios';
 import type { ApiResponse } from '../types/api';
 import type {
+  DeviceTokenPayload,
   NotificationItem,
   NotificationPage,
   NotificationPreference,
@@ -30,6 +31,12 @@ export const notificationService = {
 
   getPushPublicKey: (): Promise<ApiResponse<PushPublicKeyInfo>> =>
     apiGet<ApiResponse<PushPublicKeyInfo>>('/notifications/push/public-key'),
+
+  registerDeviceToken: (payload: DeviceTokenPayload): Promise<ApiResponse<void>> =>
+    apiPost<ApiResponse<void>>('/notifications/device-tokens', payload),
+
+  unregisterDeviceToken: (token: string): Promise<ApiResponse<void>> =>
+    apiDelete<ApiResponse<void>>('/notifications/device-tokens', { data: { token } }),
 
   getPreferences: (): Promise<ApiResponse<NotificationPreference[]>> =>
     apiGet<ApiResponse<NotificationPreference[]>>('/notification-preferences'),

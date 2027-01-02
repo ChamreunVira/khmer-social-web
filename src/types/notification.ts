@@ -48,6 +48,12 @@ export interface PushSubscriptionPayload {
   deviceName?: string;
 }
 
+export interface DeviceTokenPayload {
+  token: string;
+  deviceName?: string;
+  browser?: string;
+}
+
 export interface NotificationPreference {
   notificationType: NotificationType;
   inAppEnabled: boolean;

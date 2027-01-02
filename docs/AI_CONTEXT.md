@@ -78,3 +78,33 @@ Auth, Home feed, Posts, Stories, Friends, Jobs, Marketplace, Chat/STOMP messagin
 Notifications (in-app + Web Push), Saved posts, Profile editing. The call STOMP connection is a
 separate STOMP client on the same `/ws` endpoint and does not replace existing chat/notification
 clients.
+
+
+## Notification & Push Architecture (STOMP + FCM)
+
+Note: This frontend uses **Vite** (`VITE_*` env vars), not Next.js (`NEXT_PUBLIC_*`).
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `src/lib/firebase.ts` | Centralized single-init Firebase app + Messaging instance (`VITE_FIREBASE_*`). |
+| `public/firebase-messaging-sw.js` | Service Worker for background FCM push (`push` + `notificationclick`, avatar icon fallback, chat grouping, foreground dedupe via `KH_PUSH_RECEIVED`). |
+| `public/sw.js` | Fallback Service Worker for direct VAPID Web Push when Firebase env vars are absent. |
+| `src/lib/push.ts` | Registers the active Service Worker, requests permission **only** on user click, handles FCM token registration/logout cleanup (plus VAPID fallback), and iOS standalone detection. |
+| `src/context/NotificationContext.tsx` | Single shared STOMP client per tab (`/user/queue/notifications` and `/user/queue/notification-events`), cross-tab dedupe (`BroadcastChannel` + `localStorage` claims), toast alerts. |
+| `src/components/NotificationBell.tsx` | Bell icon, live unread badge, dropdown with relative time, unread highlight, Accept/Reject for friend requests. |
+| `src/pages/NotificationSettings.tsx` | Explicit "Enable notifications" button, denied/unsupported states, iPhone/iPad Add-to-Home-Screen hint, per-type In-App & Push toggles. |
+
+### Frontend environment variables (`.env` — never commit)
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_MEASUREMENT_ID`
+- `VITE_FIREBASE_VAPID_KEY`
+
+**Never** place Firebase Admin service account private keys in any `VITE_*` variable.

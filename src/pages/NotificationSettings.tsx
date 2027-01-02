@@ -24,11 +24,14 @@ import {
   disablePushNotifications,
   enablePushNotifications,
   fetchPushPublicKey,
-  getCurrentPushSubscription,
   getPushPermission,
+  hasActivePushRegistration,
+  isIosDevice,
   isPushSupported,
+  isStandaloneMode,
   type PushPermissionState,
 } from '../lib/push';
+import { isFirebaseConfigured } from '../lib/firebase';
 
 const PREFERENCE_ROWS: Array<{
   type: NotificationType;
@@ -164,8 +167,8 @@ const NotificationSettings = () => {
       return;
     }
     setPermission(getPushPermission());
-    const subscription = await getCurrentPushSubscription();
-    setHasSubscription(Boolean(subscription));
+    const active = await hasActivePushRegistration();
+    setHasSubscription(active);
   }, []);
 
   useEffect(() => {
@@ -173,7 +176,7 @@ const NotificationSettings = () => {
     void refreshPushState();
 
     let active = true;
-    if (isPushSupported()) {
+    if (isPushSupported() && !isFirebaseConfigured()) {
       fetchPushPublicKey()
         .then((info) => {
           if (!active) return;
@@ -276,7 +279,8 @@ const NotificationSettings = () => {
     }
   };
 
-  const pushConfigured = Boolean(pushInfo?.enabled && pushInfo.publicKey);
+  const pushConfigured = isFirebaseConfigured() || Boolean(pushInfo?.enabled && pushInfo.publicKey);
+  const showIosHint = isIosDevice() && !isStandaloneMode();
   const showEnableButton = supported && permission !== 'denied' && !hasSubscription;
   const statusPill = !supported
     ? 'Unsupported'
@@ -340,7 +344,18 @@ const NotificationSettings = () => {
           </div>
 
           <div className="mt-4 space-y-3">
-            {!supported && (
+            {showIosHint && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-line bg-subtle p-3 text-sm text-secondary">
+                <Smartphone size={16} className="mt-0.5 shrink-0 text-muted" />
+                <p>
+                  On iPhone or iPad, tap <span className="font-semibold text-ink">Share</span> →{' '}
+                  <span className="font-semibold text-ink">Add to Home Screen</span>, then open khsocial from
+                  your Home Screen to enable push notifications.
+                </p>
+              </div>
+            )}
+
+            {!supported && !showIosHint && (
               <div className="flex items-start gap-2.5 rounded-xl border border-line bg-subtle p-3 text-sm text-secondary">
                 <Smartphone size={16} className="mt-0.5 shrink-0 text-muted" />
                 <p>
